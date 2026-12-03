@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#121014">
+ <meta name="description" content="Create animated ASCII backgrounds, preview them at full size, and add them to your website.">
+ <title>Glyphfield — ASCII background studio</title>
+ <link rel="preload" href="/asset/aurora-fjord-glyphs/poster.jpg" as="image">
+ <link rel="stylesheet" href="/styles.css">
+ <script type="module" src="/studio.js"></script>
+</head>
+<body>
+ <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol viewBox="0 0 24 24" id="i-copy"><path d="M8 8h12v13H8z M16 8V3H3v13h5"/></symbol><symbol viewBox="0 0 24 24" id="i-edit"><path d="m4 16 12-12 4 4-12 12-5 1z M13 7l4 4"/></symbol><symbol viewBox="0 0 24 24" id="i-left"><path d="m14 6-6 6 6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-right"><path d="m10 6 6 6-6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-sound"><path d="M4 9h4l5-4v14l-5-4H4z M16 9q3 3 0 6"/></symbol><symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14 M16 5v14"/></symbol><symbol viewBox="0 0 24 24" id="i-play"><path d="m7 4 12 8-12 8z"/></symbol><symbol viewBox="0 0 24 24" id="i-spark"><path d="m12 3 2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/></symbol><symbol viewBox="0 0 24 24" id="i-dots"><path d="M5 12h.1 M12 12h.1 M19 12h.1"/></symbol></svg>
+ <a class="skip-link" href="#main">Skip to content</a>
+ <div class="scene" id="scene" aria-hidden="true">
+  <img id="poster" src="/asset/aurora-fjord-glyphs/poster.jpg" alt="">
+  <video id="video" muted loop playsinline preload="none"></video>
+ </div>
+
+ <div class="exhibit" id="exhibit">
+ <header class="mast">
+  <a class="signature" href="/" aria-label="Glyphfield home"><span class="monogram" aria-hidden="true">✳</span>Glyphfield</a>
+  <div class="tools" aria-label="Playback controls">
+   <a class="browse" href="#examples">Scenes ↓</a>
+   <button id="music" type="button" aria-pressed="false" title="Play or mute the original soundtrack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg> <span id="music-label">Sound off</span></button>
+   <button id="play" type="button" aria-label="Pause animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button>
+  </div>
+ </header>
+ <audio id="score" src="/meadow.mp3" loop preload="none"></audio>
+ <main id="main" class="gallery">
+  <section class="caption" aria-labelledby="scene-label">
+   <p class="medium">Animated ASCII landscapes</p>
+   <h1 id="scene-label" aria-live="polite">Northern lights</h1>
+   <p id="scene-description">A warm window beneath the aurora on a quiet fjord.</p>
+   <div class="hero-actions">
+    <button type="button" class="button primary" id="quick-embed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg> Copy embed</button>
+    <button type="button" class="button secondary" id="customize"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"/></svg> Customize</button>
+    <button type="button" class="quiet" id="add-current"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dots"/></svg> More exports</button>
+   </div>
+   <div class="quick-agents"><span>Copy prompt for</span><button type="button" data-agent="Codex">Codex</button><button type="button" data-agent="Claude Code">Claude Code</button></div>
+   <p role="status" class="quick-status" id="quick-status"></p>
+  </section>
+  <nav class="pager" aria-label="Preview scenes">
+   <button id="previous" type="button" aria-label="Previous scene"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button>
+   <span id="position" aria-hidden="true"></span>
+   <button id="next" type="button" aria-label="Next scene"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
+  </nav>
+ </main>
+ </div>
+ <section id="examples" class="collection" aria-labelledby="library-title">
+  <header><h2 id="library-title">Scene collection</h2><div class="rail-controls"><button type="button" id="rail-prev" aria-label="Previous examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" id="rail-toggle" aria-label="Pause carousel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button><button type="button" id="rail-next" aria-label="Next examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div></header>
+  <div class="cards" id="cards" aria-label="Choose a live background"></div>
+ </section>
+ <section id="compose" class="compose" aria-labelledby="editor-title"><div class="composer">
+
+    <div class="controls-top">
+     <h2 id="editor-title">Customize this scene</h2>
+     <button type="button" class="text-button" id="clear-base">Start new</button>
+    </div>
+    <form id="generate">
+     <label for="prompt" class="sr-only">Your prompt</label>
+     <div class="prompt-box">
+      <textarea id="prompt" name="prompt" maxlength="1000" rows="3" placeholder="How should the scene change?"></textarea>
+      <span id="counter" aria-hidden="true">0 / 1000</span>
+     </div>
+     <div class="suggestions" aria-label="Prompt ideas"><button type="button" data-prompt="Turn the light warmer, like late afternoon.">Golden hour</button><button type="button" data-prompt="Shift into a cool blue night with gentle snowfall.">Snowfall</button><button type="button" data-prompt="Redraw the landscape with binary glyphs, zeros and ones.">Binary glyphs</button></div>
+     <button id="generate-button" class="button generate" type="submit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg> Generate background</button>
+     <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+
+  <button id="mobile" class="text-button" type="button">Preview mobile crop ↗</button>
+ </div></section>
+ <dialog id="phone-dialog" class="phone-dialog" aria-labelledby="phone-title">
+  <div class="dialog-head"><h2 id="phone-title">Mobile preview</h2><button type="button" class="close" id="close-phone" aria-label="Close mobile preview">×</button></div>
+  <div class="phone-scene" id="phone-scene">
+   <img id="phone-poster" alt="">
+   <video id="phone-video" loop muted playsinline aria-hidden="true"></video>
+   <div class="phone-copy"><span id="sample-kicker"></span><p id="sample-heading"></p></div>
+  </div>
+ </dialog>
+
+ <dialog id="delivery" aria-labelledby="delivery-title">
+  <div class="dialog-head">
+   <div><h2 id="delivery-title">Add to your site</h2><p id="delivery-scene"></p></div>
+   <button type="button" id="close-dialog" class="close" aria-label="Close export">×</button>
+  </div>
+  <div class="delivery-tabs" aria-label="Export method"><button type="button" data-tab="agent" aria-pressed="true">Send to agent</button><button type="button" data-tab="embed" aria-pressed="false">HTML embed</button><button type="button" data-tab="download" aria-pressed="false">Download</button></div>
+  <div id="delivery-content"></div>
+  <p class="dialog-status" id="dialog-status" role="status"></p>
+ </dialog>
+</body>
+</html>

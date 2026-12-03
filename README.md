@@ -1,0 +1,70 @@
+<div align="center">
+
+# ✳ Glyphfield
+
+**Animated ASCII landscapes for website heroes**
+
+[Explore the scenes](#the-collection) · [Run the studio](#run-the-studio) · [Add a scene to your site](#add-a-scene-to-your-site)
+
+<img src="docs/northern-lights.gif" width="900" alt="Mint and lavender ASCII curtains moving above a mountain fjord and its rippling reflection">
+
+*The Northern Lights loop, rendered by Glyphfield.*
+
+</div>
+
+## The collection
+
+| Northern lights | Starry night | The rainy bookshop |
+|:---:|:---:|:---:|
+| ![Aurora above a fjord](samples/aurora-fjord-glyphs/thumb.jpg) | ![Moon over a hillside village](samples/starry-village-glyphs/thumb.jpg) | ![A bookshop window on a rainy lane](samples/rainy-bookshop-glyphs/thumb.jpg) |
+| **The lakeside swing** | **The harbour tram** | **Shelter in the pines** |
+| ![An amber maple above the lake](samples/lakeside-maple-fine-glyphs/thumb.jpg) | ![A red tram crossing stone arches](samples/city-tram-fine-glyphs/thumb.jpg) | ![A cabin in a snowy forest](samples/forest-cabin-fine-glyphs/thumb.jpg) |
+
+Scroll over the pinned landscape to browse the moving carousel. Select a scene to fill the page, or keep scrolling to its prompt editor. Try **“Add soft snowfall”** or **“Redraw this with binary glyphs.”** Each edit produces a new preview and its own downloadable assets.
+
+### How the characters move
+
+The local renderer samples a painting onto a **480 × 270 character grid**. The aurora is synthesized from bands of upright and diagonal glyphs. As the crest travels, it writes characters into new cells and clears the old ones. Water, rain and snow follow separate paths, clipped to the relevant parts of the landscape. FFmpeg encodes the result at **2400 × 1350**, with the same silent loop used for preview and export.
+
+The studio has keyboard navigation, separate animation and carousel controls, reduced-motion support, and an optional original piano soundtrack.
+
+## Run the studio
+
+Install Python 3.11+ and FFmpeg with H.264 support. From the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+python server.py
+```
+
+Open **[the local studio](http://127.0.0.1:8765/)**. Windows users can also launch **Start Glyphfield.cmd**. If FFmpeg is outside your PATH, set `FFMPEG_PATH` to its executable.
+
+The six built-in scenes and local edits work without an API key. To generate new subjects from arbitrary prompts, set `RUNWAYML_API_SECRET` in the server environment and restart. That path generates reference frames and an anchored video, then converts the footage to ASCII. Usage is billed to the configured Runway account.
+
+## Add a scene to your site
+
+| From the hero | What you receive |
+|---|---|
+| **Codex / Claude Code** | A ready-to-paste prompt with the selected snapshot, asset links and integration instructions for your project chat. |
+| **Copy embed** | A sandboxed player and positioning code for placing the loop behind an existing section. |
+| **More exports → Download** | A ZIP containing the silent MP4, poster and setup notes. Serve the files locally or attach the ZIP to your coding agent. |
+
+Edits are private until you create a share link. Anyone with that link can access the version. Earlier links keep their original artwork. The shared snapshot omits the original generation prompt.
+
+## Hosting and verification
+
+Run a single Python server behind HTTPS with persistent storage. A Dockerfile is included.
+
+| Setting | Purpose |
+|---|---|
+| `GLYPHFIELD_PUBLIC_ORIGIN` | Public HTTPS origin used in agent handoffs and embeds. A localhost URL is only reachable from the same machine. |
+| `GLYPHFIELD_DATA` | Persistent storage for generated versions and their sharing state. |
+| `GLYPHFIELD_HOST`, `PORT` | Server bind address and port. The container listens on all interfaces. |
+
+Configure request and spending limits at your hosting edge before opening paid generation to visitors. The in-memory queue limits concurrent jobs. If a parent site restricts embedded content, allow the studio origin in its frame policy or use the downloadable assets.
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+Tests cover preview/export consistency, private downloads, immutable revisions, failure handling and an open-ended generation workflow using a local provider fixture.

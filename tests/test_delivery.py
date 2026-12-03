@@ -1,0 +1,182 @@
+import io
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import tempfile
+from threading import Thread
+import time
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+import zipfile
+
+from PIL import Image
+
+import server
+
+
+class RunwayFixture(BaseHTTPRequestHandler):
+    """Return real media from deterministic API-shaped generation jobs."""
+    calls = []
+
+    def log_message(self, *_):
+        pass
+
+    def send(self, payload, kind="application/json"):
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_POST(self):
+        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        type(self).calls.append((self.path, payload))
+        task = "video" if self.path.endswith("image_to_video") else "image"
+        self.send(json.dumps({"id": task}).encode())
+
+    def do_GET(self):
+        if self.path.startswith("/v1/tasks/"):
+            origin = "http://127.0.0.1:" + str(self.server.server_port)
+            media = "loop.mp4" if self.path.endswith("video") else "reference.jpg"
+            self.send(json.dumps({"status": "SUCCEEDED", "output": [origin + "/" + media]}).encode())
+        else:
+            filename = self.path.lstrip("/")
+            sample = server.SAMPLES / "forest" / filename
+            self.send(sample.read_bytes(), "video/mp4" if filename.endswith(".mp4") else "image/jpeg")
+
+
+class DeliveryTest(unittest.TestCase):
+    def start_server(self, instance):
+        thread = Thread(target=instance.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(instance.server_close)
+        self.addCleanup(instance.shutdown)
+        return "http://127.0.0.1:" + str(instance.server_port)
+
+    def setUp(self):
+        scratch = self.enterContext(tempfile.TemporaryDirectory(prefix="glyphfield-tests-"))
+        self.enterContext(patch.object(server, "DATA", Path(scratch)))
+        self.enterContext(patch.object(server, "KEY", ""))
+        self.enterContext(patch.object(server, "JOBS", {}))
+        self.enterContext(patch.object(server, "CLIENT_JOBS", {}))
+        self.origin = self.start_server(server.Server(("127.0.0.1", 0), server.Handler))
+
+    def request(self, path, body=None, headers=None):
+        options = dict(headers or {})
+        if body is not None:
+            options["Content-Type"] = "application/json"
+        request = Request(self.origin + path, data=json.dumps(body).encode() if body is not None else None, headers=options)
+        try:
+            with urlopen(request, timeout=10) as response:
+                return response.status, response.headers, response.read()
+        except HTTPError as exc:
+            return exc.code, exc.headers, exc.read()
+
+    def create(self, prompt, **base):
+        status, _, body = self.request("/api/generate", {"prompt": prompt, **base})
+        self.assertEqual(status, 202, body)
+        job = json.loads(body)
+        deadline = time.monotonic() + 160
+        while time.monotonic() < deadline:
+            state, _, body = self.request("/api/jobs/" + job["id"] + "?key=" + job["key"])
+            self.assertEqual(state, 200, body)
+            payload = json.loads(body)
+            if payload["state"] == "complete":
+                return payload["scene"]
+            time.sleep(.2)
+        self.fail("Timed out rendering the scene")
+
+    def compare_assets(self, slug, key=None):
+        suffix = "?key=" + key if key else ""
+        prefix = "/asset/" + slug + "/"
+        media = self.request(prefix + "loop.mp4" + suffix)[2]
+        poster = self.request(prefix + "poster.jpg" + suffix)[2]
+        package = self.request(prefix + "background.zip" + suffix)[2]
+        self.assertEqual(media[4:8], b"ftyp")
+        self.assertTrue(poster.startswith(bytes.fromhex("ffd8")))
+        # The archive can be opened from bytes alone, without the studio.
+        with zipfile.ZipFile(io.BytesIO(package)) as bundle:
+            self.assertEqual(bundle.read("loop.mp4"), media)
+            self.assertEqual(bundle.read("poster.jpg"), poster)
+            self.assertIn(b"object-position", bundle.read("README.txt"))
+        status, headers, partial = self.request(prefix + "loop.mp4" + suffix, headers={"Range": "bytes=0-31"})
+        self.assertEqual((status, partial), (206, media[:32]))
+        self.assertEqual(headers["Content-Range"], f"bytes 0-31/{len(media)}")
+        self.assertEqual(self.request(prefix + "loop.mp4" + suffix, headers={"Range": "bytes=-0"})[0], 416)
+        return media, poster
+
+    def verify_public(self, slug, expected, original_prompt=None):
+        status, _, page = self.request("/s/" + slug)
+        self.assertEqual(status, 200)
+        self.assertIn(b"Plain-text instructions", page)
+        self.assertNotIn(b"<script", page)
+        if original_prompt:
+            self.assertNotIn(original_prompt.encode(), page)
+        status, _, player = self.request("/s/" + slug + "/embed")
+        self.assertEqual(status, 200)
+        self.assertIn(f"/s/{slug}/loop.mp4".encode(), player)
+        self.assertIn(f"/s/{slug}/poster.jpg".encode(), player)
+        for name, media in zip(("loop.mp4", "poster.jpg"), expected):
+            self.assertEqual(self.request(f"/s/{slug}/{name}")[2], media)
+
+    def test_all_homepage_examples_use_identical_media_for_export(self):
+        response = json.loads(self.request("/api/scenes")[2])
+        self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs"])
+        for scene in response["scenes"]:
+            expected = self.compare_assets(scene["id"])
+            self.verify_public(scene["id"], expected)
+            with Image.open(io.BytesIO(expected[1])) as poster:
+                self.assertEqual(poster.size, (2400, 1350))
+
+        original = self.request("/s/lakeside/poster.jpg")[2]
+        with Image.open(io.BytesIO(original)) as poster:
+            self.assertEqual(poster.size, (1120, 630))
+
+    def test_customization_private_download_share_and_immutable_revision(self):
+        prompt = "Deep blue night and purple mist. Keep the headline on the right."
+        scene = self.create(prompt, base="lakeside")
+        slug = scene["id"]
+        self.assertEqual(scene["crop"], 34)
+        self.assertFalse(scene["public"])
+        initial = self.compare_assets(slug, scene["key"])
+        self.assertNotEqual(initial[0], self.request("/asset/lakeside/loop.mp4")[2])
+        self.assertEqual(self.request("/s/" + slug)[0], 404)
+        self.assertEqual(self.request("/asset/" + slug + "/poster.jpg")[0], 404)
+        self.assertEqual(self.request("/api/publish", {"id": slug, "key": "wrong"})[0], 404)
+        self.assertEqual(self.request("/api/publish", {"id": slug, "key": "☃"})[0], 404)
+        self.assertEqual(self.request("/api/publish", {"id": slug, "key": scene["key"]})[0], 200)
+        self.verify_public(slug, initial, prompt)
+        revised = self.create("Add gentle snowfall and binary glyphs.", base=slug)
+        self.assertIn("binary", revised["localModes"])
+        self.assertNotEqual(slug, revised["id"])
+        self.assertNotEqual(self.request(revised["assets"] + "loop.mp4?key=" + revised["key"])[2], initial[0])
+        self.verify_public(slug, initial)
+
+    def test_open_ended_prompt_uses_anchored_media_and_all_exports(self):
+        RunwayFixture.calls.clear()
+        provider = self.start_server(ThreadingHTTPServer(("127.0.0.1", 0), RunwayFixture))
+        self.enterContext(patch.object(server, "KEY", "fixture"))
+        self.enterContext(patch.dict(os.environ, {"GLYPHFIELD_RUNWAY_API": provider, "GLYPHFIELD_POLL_SECONDS": "0.01"}))
+        prompt = "A moonlit salt flat with a lone radio tower shifting to dawn."
+        scene = self.create(prompt)
+        routes = [path for path, _ in RunwayFixture.calls]
+        self.assertEqual(routes, ["/v1/text_to_image", "/v1/text_to_image", "/v1/image_to_video"])
+        first, anchored, video = [payload for _, payload in RunwayFixture.calls]
+        self.assertIn(prompt, first["promptText"])
+        self.assertIn("@scene", anchored["promptText"])
+        self.assertEqual(anchored["referenceImages"][0]["uri"], video["promptImage"][0]["uri"])
+        self.assertEqual([item["position"] for item in video["promptImage"]], ["first", "last"])
+        media = self.compare_assets(scene["id"], scene["key"])
+        self.assertEqual(self.request("/api/publish", {"id": scene["id"], "key": scene["key"]})[0], 200)
+        self.verify_public(scene["id"], media, prompt)
+
+    def test_failed_requests_leave_existing_background_available(self):
+        self.assertEqual(self.request("/api/generate", {"prompt": ""})[0], 400)
+        self.assertEqual(self.request("/api/generate", {"prompt": "A salt flat"})[0], 503)
+        self.assertEqual(self.request("/api/generate", {"prompt": "Add a castle", "base": "lakeside"})[0], 422)
+        self.assertEqual(self.request("/s/lakeside/loop.mp4")[0], 200)
+
