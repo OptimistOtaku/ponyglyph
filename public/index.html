@@ -49,8 +49,16 @@
  </main>
  </div>
  <section id="examples" class="collection" aria-labelledby="library-title">
-  <header><h2 id="library-title">Scene collection</h2><div class="rail-controls"><button type="button" id="rail-prev" aria-label="Previous examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" id="rail-toggle" aria-label="Pause carousel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button><button type="button" id="rail-next" aria-label="Next examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div></header>
+  <header>
+   <h2 id="library-title">Scene collection</h2>
+   <div class="rail-controls">
+    <button type="button" id="rail-prev" aria-label="Previous examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button>
+    <button type="button" id="rail-toggle" aria-label="Pause scene previews"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button type="button" id="rail-next" aria-label="Next examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
+   </div>
+  </header>
   <div class="cards" id="cards" aria-label="Choose a live background"></div>
+  <a class="collection-preview" href="#exhibit">Full-screen preview <span aria-hidden="true">↑</span></a>
  </section>
  <section id="compose" class="compose" aria-labelledby="editor-title"><div class="composer">
 
@@ -71,6 +79,24 @@
 
   <button id="mobile" class="text-button" type="button">Preview mobile crop ↗</button>
  </div></section>
+ <footer class="site-footer">
+  <div class="footer-layout">
+   <section id="about" aria-labelledby="about-title">
+    <h2 id="about-title">About us</h2>
+    <p>Glyphfield is a studio for turning scenes into animated ASCII backgrounds for the web. Built by Aditya Singh, an AI and machine learning engineer who shares his work in open source.</p>
+   </section>
+   <nav aria-label="Aditya Singh online">
+    <h2>Find me online</h2>
+    <a href="https://x.com/OptimistOtaku">X <span aria-hidden="true">↗</span></a>
+    <a href="https://www.linkedin.com/in/adityasinghop/">LinkedIn <span aria-hidden="true">↗</span></a>
+    <a href="https://optimistotaku.tech/">Portfolio <span aria-hidden="true">↗</span></a>
+   </nav>
+   <section aria-labelledby="contact-title">
+    <h2 id="contact-title">Contact us</h2>
+    <a href="mailto:optimistotaku@gmail.com">optimistotaku@gmail.com <span aria-hidden="true">↗</span></a>
+   </section>
+  </div>
+ </footer>
  <dialog id="phone-dialog" class="phone-dialog" aria-labelledby="phone-title">
   <div class="dialog-head"><h2 id="phone-title">Mobile preview</h2><button type="button" class="close" id="close-phone" aria-label="Close mobile preview">×</button></div>
   <div class="phone-scene" id="phone-scene">
