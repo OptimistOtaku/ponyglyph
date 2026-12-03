@@ -205,20 +205,31 @@ body.copy-right .phone-copy{text-align:right}
 .composer .suggestions button{background:#ddeadc18}
 .composer .generate{background:#f0efe4da;color:#18242a;text-shadow:none}
 .site-footer{
-  color:#fff9e8;padding-block:clamp(24px,4vw,50px);
-  background:linear-gradient(180deg,#0c19198c,#0a1719cf);
+  color:#fff9e8;padding-block:0 clamp(24px,5vw,64px);
+  background:linear-gradient(180deg,#0c19198c,#081315db);
 }
 .footer-layout{
-  display:grid;grid-template-columns:1.55fr .75fr 1fr .78fr;gap:clamp(20px,4vw,60px);
-  border-top:1px solid #e5efe645;padding-top:26px;
+  display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1.1fr);
+  gap:clamp(22px,4vw,56px);
+  padding:clamp(22px,4vw,46px);
+  border:1px solid #e5efe63d;border-radius:20px;
+  background:linear-gradient(135deg,#eaf3e518,#101e234f);
+  backdrop-filter:blur(9px) saturate(1.1);
 }
-.site-footer h2{margin-bottom:10px;font:normal 23px/1.1 Georgia,serif}
-.site-footer p,.site-footer a{color:#f0f0e5;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
-.site-footer p{max-width:43ch}
-.site-footer nav a{display:block;width:fit-content;margin-block:2px}
-@media(max-width:620px){
-  .footer-layout{grid-template-columns:1fr 1fr}
-  .footer-layout section:first-child{grid-column:1/-1}
+.footer-brand h2{
+  display:flex;align-items:center;gap:10px;margin-bottom:13px;
+  font:italic clamp(29px,4vw,44px)/1 Georgia,serif;
+}
+.site-footer nav h2{
+  margin-bottom:8px;font:600 13px/1.3 var(--mono);
+  letter-spacing:.08em;text-transform:uppercase;color:#e5eadb;
+}
+.site-footer p,.site-footer a{color:#f0f0e5;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.site-footer p{max-width:29ch}
+.site-footer nav a{display:block;width:fit-content;padding-block:6px}
+@media(max-width:680px){
+  .footer-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+  .footer-brand{grid-column:1/-1}
 }
 .dark-fantasy{background:linear-gradient(180deg,#0c1919ad,#1b1521cb 60%,#18141fc4)}
 .dark-fantasy header{color:#fcdfca}
@@ -226,5 +237,3 @@ body.copy-right .phone-copy{text-align:right}
 .render-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e5eee2;font-size:14px}
 .render-mode select{padding:8px;background:#10182fa8;color:#f1f1df;border:1px solid #e2f4de49;border-radius:8px;font:inherit;max-width:64%}
 .mode-hint{margin:8px 0 12px;color:#e5eee2;font-size:13px;line-height:1.4}
-
-@media(max-width:850px){.footer-layout{grid-template-columns:repeat(2,minmax(0,1fr))}}
