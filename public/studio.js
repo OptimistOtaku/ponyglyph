@@ -123,9 +123,14 @@ function selectExample(scene) {
   if (form.getAttribute("aria-busy") !== "true") showStatus(status, "");
 }
 
-function makeCard(scene) {
+function makeCard(scene, repeated = false) {
   const card = node("button", "example");
   card.type = "button";
+  if (repeated) {
+    card.tabIndex = -1;
+    card.setAttribute("aria-hidden", "true");
+    card.addEventListener("mousedown", event => event.preventDefault());
+  }
   card.dataset.scene = scene.id;
   card.setAttribute("aria-label", scene.title);
   card.setAttribute("aria-pressed", "false");
@@ -177,7 +182,7 @@ function syncClips() {
       next.play().catch(() => {});
     }
   }
-  railToggle.setAttribute("aria-label", railPaused ? "Play scene previews" : "Pause scene previews");
+  railToggle.setAttribute("aria-label", railPaused ? "Play carousel" : "Pause carousel");
   railToggle.querySelector("use").setAttribute("href", railPaused ? "#i-play" : "#i-pause");
 }
 
@@ -191,23 +196,89 @@ const clipObserver = new IntersectionObserver(entries => {
 
 const railPrev = find("rail-prev");
 const railNext = find("rail-next");
-function syncRailButtons() {
-  railPrev.disabled = cards.scrollLeft < 2;
-  railNext.disabled = cards.scrollLeft >= cards.scrollWidth - cards.clientWidth - 2;
+const rail = find("examples");
+const railSpeed = 29;
+let loopWidth = 0;
+let railVisible = false;
+let railHovered = false;
+let railHeld = false;
+let manualUntil = 0;
+let lastFrame = 0;
+let remainder = 0;
+let animationFrame = 0;
+
+function moveRail(now) {
+  animationFrame = 0;
+  if (!railVisible || railPaused || document.hidden || !loopWidth) return;
+  const elapsed = lastFrame ? Math.min(now - lastFrame, 40) : 0;
+  lastFrame = now;
+  if (!railHovered && !railHeld && !cards.matches(":focus-within") && now >= manualUntil) {
+    remainder += railSpeed * elapsed / 1000;
+    const distance = Math.floor(remainder);
+    remainder -= distance;
+    if (distance) cards.scrollLeft = (cards.scrollLeft + distance) % loopWidth;
+  }
+  animationFrame = requestAnimationFrame(moveRail);
+}
+function syncRailMotion() {
+  cancelAnimationFrame(animationFrame);
+  lastFrame = 0;
+  animationFrame = railVisible && !railPaused && !document.hidden && loopWidth
+    ? requestAnimationFrame(moveRail)
+    : 0;
+}
+
+new ResizeObserver(() => {
+  const first = cards.firstElementChild;
+  const repeat = cards.children[scenes.length];
+  loopWidth = first && repeat ? repeat.getBoundingClientRect().left - first.getBoundingClientRect().left : 0;
+  syncRailMotion();
+}).observe(cards);
+
+new IntersectionObserver(([entry]) => {
+  railVisible = entry.isIntersecting;
+  syncRailMotion();
+}).observe(cards);
+
+function deferRail() {
+  manualUntil = performance.now() + 950;
 }
 function scrollRail(direction) {
-  const first = cards.firstElementChild;
-  if (!first) return;
-  const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(cards).columnGap);
+  if (!loopWidth) return;
+  deferRail();
+  const step = loopWidth / scenes.length;
+  let left = cards.scrollLeft;
+  // The repeated cards make either reset visually identical.
+  if (direction < 0 && left < step) left += loopWidth;
+  if (direction > 0 && left >= loopWidth) left -= loopWidth;
+  cards.scrollLeft = left;
   cards.scrollBy({left: direction * step, behavior: motion.matches ? "instant" : "smooth"});
 }
 railPrev.addEventListener("click", () => scrollRail(-1));
 railNext.addEventListener("click", () => scrollRail(1));
-cards.addEventListener("scroll", syncRailButtons, {passive: true});
-new ResizeObserver(syncRailButtons).observe(cards);
-railToggle.addEventListener("click", () => { railPaused = !railPaused; syncClips(); });
-motion.addEventListener("change", () => { railPaused = motion.matches; syncClips(); });
-document.addEventListener("visibilitychange", syncClips);
+rail.addEventListener("pointerenter", event => { railHovered = event.pointerType !== "touch"; });
+rail.addEventListener("pointerleave", () => { railHovered = false; });
+cards.addEventListener("pointerdown", () => { railHeld = true; });
+function releaseRail() {
+  if (!railHeld) return;
+  railHeld = false;
+  deferRail();
+}
+window.addEventListener("pointerup", releaseRail);
+window.addEventListener("pointercancel", releaseRail);
+cards.addEventListener("wheel", deferRail, {passive: true});
+
+function setRailPaused(paused) {
+  railPaused = paused;
+  syncClips();
+  syncRailMotion();
+}
+railToggle.addEventListener("click", () => setRailPaused(!railPaused));
+motion.addEventListener("change", () => setRailPaused(motion.matches));
+document.addEventListener("visibilitychange", () => {
+  syncClips();
+  syncRailMotion();
+});
 
 const score = find("score");
 score.volume = .38;
@@ -228,7 +299,7 @@ cards.addEventListener("keydown", (event) => {
   event.preventDefault();
   const card = event.target.closest(".example");
   const next = event.key === "ArrowLeft" ? card?.previousElementSibling : card?.nextElementSibling;
-  next?.focus();
+  if (next && next.tabIndex !== -1) next.focus();
 });
 
 function updateCounter() {
@@ -566,8 +637,7 @@ dialog.querySelectorAll("[data-tab]").forEach((button) => {
 
 try {
   ({ scenes, ...settings } = await api("/api/scenes"));
-  cards.replaceChildren(...scenes.map(makeCard));
-  syncRailButtons();
+  cards.replaceChildren(...scenes.map(scene => makeCard(scene)), ...scenes.map(scene => makeCard(scene, true)));
   showScene(scenes[0]);
   setBase(scenes[0]);
 } catch (error) {

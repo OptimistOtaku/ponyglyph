@@ -154,13 +154,13 @@ body.copy-right .phone-copy{text-align:right}
 .collection h2{font:normal clamp(30px,4vw,58px)/1.05 Georgia,serif;letter-spacing:-.05em}
 .collection .cards{
   display:flex;align-items:stretch;overflow-x:auto;
-  scroll-snap-type:x proximity;scroll-padding-inline:5px;
+  scroll-behavior:auto;
   scrollbar-width:thin;scrollbar-color:#c5d1c277 transparent;
   gap:clamp(12px,1.6vw,22px);padding:5px 5px 14px;
 }
 .cards .example{
   position:relative;isolation:isolate;flex:0 0 clamp(238px,32%,430px);
-  aspect-ratio:1.55;overflow:hidden;scroll-snap-align:start;
+  aspect-ratio:1.55;overflow:hidden;
   background:#172725;border:1px solid #eef7eb26;border-radius:16px;
   color:#fff9e8;text-align:left;padding:0;cursor:pointer;
 }
