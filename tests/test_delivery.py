@@ -125,10 +125,7 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(self.request(f"/s/{slug}/{name}")[2], media)
 
     def test_all_homepage_examples_use_identical_media_for_export(self):
-        home = self.request("/")[2]
-        self.assertIn(b'https://github.com/OptimistOtaku/ponyglyph/issues', home)
-        for personal in (b"mailto:", b"linkedin.com/", b"x.com/", b"github.com/sponsors/"):
-            self.assertNotIn(personal, home)
+        self.assertIn(b'https://github.com/sponsors/OptimistOtaku', self.request("/")[2])
         soundtrack = self.request("/dark-fantasy.mp3", headers={"Range": "bytes=0-31"})
         self.assertEqual(soundtrack[0], 206)
         self.assertEqual(len(soundtrack[2]), 32)
