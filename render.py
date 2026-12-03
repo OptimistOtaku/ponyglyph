@@ -83,20 +83,31 @@ def ascii_frame(pixels, atlas=GLYPHS):
     density = np.where(np.hypot(dx, dy) > .072, direction, density)
     if layer is not None:
         density = np.where(layer.opacity > .08, layer.codes, density)
-    masks = atlas[density][..., None]
     background = color ** .88 * .92 + .018
     light_ink = np.minimum(1, color ** .55 * 1.46 + .16)
     dark_ink = color ** 1.2 * .47
     ink_mix = np.clip((luma - .55) / .23, 0, 1)[..., None]
     glyph_color = light_ink * (1 - ink_mix) + dark_ink * ink_mix
-    contrast = .55
+    contrast = np.full((*luma.shape, 1), .55, dtype=np.float32)
     if layer is not None:
         weight = layer.opacity[..., None]
         glyph_color = glyph_color * (1 - weight) + layer.ink * weight
-        contrast = (.55 + .45 * weight)[:, :, None, None, :]
-    cells = background[:, :, None, None, :] + masks * contrast * (glyph_color - background)[:, :, None, None, :]
-    rgb = cells.transpose(0, 2, 1, 3, 4).reshape(HEIGHT, WIDTH, 3)
-    return np.rint(np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+        contrast += .45 * weight
+    stroke = (glyph_color - background) * contrast
+
+    # Keep float compositing buffers small on constrained hosting instances.
+    height, width = luma.shape
+    result = np.empty((height * CELL, width * CELL, 3), np.uint8)
+    for start in range(0, height, 16):
+        rows = slice(start, min(start + 16, height))
+        cells = atlas[density[rows]][..., None] * stroke[rows, :, None, None, :]
+        cells += background[rows, :, None, None, :]
+        np.clip(cells, 0, 1, out=cells)
+        cells *= 255
+        np.rint(cells, out=cells)
+        strip = cells.transpose(0, 2, 1, 3, 4).reshape(-1, width * CELL, 3)
+        result[rows.start * CELL:rows.stop * CELL] = strip
+    return result
 
 
 def read_video(path):
@@ -261,7 +272,7 @@ def encode_loop(frames, destination, binary=False):
     command = [
         ffmpeg(), "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo",
         "-pixel_format", "rgb24", "-video_size", f"{WIDTH}x{HEIGHT}", "-framerate", str(FPS),
-        "-i", "-", "-an", "-c:v", "libx264", "-threads", "4", "-preset", "veryfast",
+        "-i", "-", "-an", "-c:v", "libx264", "-threads", "2", "-preset", "veryfast",
          "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(destination / "loop.mp4"),
     ]
     with subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE) as process:

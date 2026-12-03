@@ -33,10 +33,19 @@ async function api(path, body) {
   const options = body ? {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
   } : {};
-  const response = await fetch(path, options);
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Something went wrong. Try again.");
-  return result;
+  const attempts = body ? 1 : 5;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const response = await fetch(path, options).catch(() => null);
+    if (response?.headers.get("Content-Type")?.includes("application/json")) {
+      const result = await response.json().catch(() => null);
+      if (result) {
+        if (!response.ok) throw new Error(result.error || "Ponyglyph could not complete the request.");
+        return result;
+      }
+    }
+    if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 1700));
+  }
+  throw new Error("Ponyglyph could not reach the studio server. Give it a moment and try again.");
 }
 
 function showStatus(element, message, error = false) {

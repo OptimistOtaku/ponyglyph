@@ -9,9 +9,15 @@ from render import ffmpeg, encode_loop, reference_jpeg, still_loop
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--dark", action="store_true")
+parser.add_argument("--scene", action="append", help="Render only these scene IDs, in the order given.")
 parser.add_argument("sources", nargs="+")
 args = parser.parse_args()
 scenes = DARK_SCENES if args.dark else LIVE_SCENES
+if args.scene:
+    unknown = set(args.scene) - scenes.keys()
+    if unknown or len(args.scene) != len(set(args.scene)):
+        parser.error("Choose distinct scene IDs from the selected collection.")
+    scenes = {slug: scenes[slug] for slug in args.scene}
 if len(args.sources) != len(scenes):
     parser.error("Supply one image for each scene in catalog order.")
 for (slug, scene), source in zip(scenes.items(), args.sources, strict=True):

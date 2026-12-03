@@ -125,8 +125,12 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(self.request(f"/s/{slug}/{name}")[2], media)
 
     def test_all_homepage_examples_use_identical_media_for_export(self):
+        self.assertIn(b'https://github.com/sponsors/OptimistOtaku', self.request("/")[2])
+        soundtrack = self.request("/dark-fantasy.mp3", headers={"Range": "bytes=0-31"})
+        self.assertEqual(soundtrack[0], 206)
+        self.assertEqual(len(soundtrack[2]), 32)
         response = json.loads(self.request("/api/scenes")[2])
-        self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs", "eclipse-abbey", "drowned-shrine"])
+        self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs", "eclipse-abbey", "drowned-shrine", "ash-dragon", "moonfall-observatory"])
         for scene in response["scenes"]:
             expected = self.compare_assets(scene["id"])
             self.verify_public(scene["id"], expected)

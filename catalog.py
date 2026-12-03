@@ -53,6 +53,12 @@ DARK_SCENES = {
     "drowned-shrine": {"title": "The Drowned Shrine", "description": "Cold lights lead deeper into a flooded forest.",
                       "crop": 52, "heading": "Follow the|cold lights.", "kicker": "DARK FANTASY",
                       "collection": "dark", "localModes": ("shrine", "wisps")},
+    "ash-dragon": {"title": "The Ash Dragon's Grave", "description": "Ash drifts through the ribs of a dragon that became a bridge.",
+                   "crop": 58, "heading": "Under the|ancient bones.", "kicker": "DARK FANTASY",
+                   "collection": "dark", "localModes": ("embers",)},
+    "moonfall-observatory": {"title": "The Moonfall Observatory", "description": "Cold lights rise around a broken astrolabe above the clouds.",
+                             "crop": 54, "heading": "Where the|moon fell.", "kicker": "DARK FANTASY",
+                             "collection": "dark", "localModes": ("wisps", "stars")},
 }
 FEATURED_SCENES = {**LIVE_SCENES, **DARK_SCENES}
 BUILT_IN_SCENES = {**SCENES, **HD_SCENES, **PAINTINGS, **FINE_SCENES, **MOTION_SCENES, **FEATURED_SCENES}

@@ -43,7 +43,7 @@ The six built-in scenes and local edits work without an API key. To generate new
 
 ## Dark Fantasy
 
-The Eclipse Abbey and the Drowned Shrine add original Gothic landscapes, moving ASCII embers and wisps, and a dedicated soundtrack of low strings and distant bells. The score switches with the selected scene when sound is on.
+The Dark Fantasy collection includes The Eclipse Abbey, The Drowned Shrine, The Ash Dragon's Grave, and The Moonfall Observatory. The original Gothic landscapes feature moving ASCII embers and wisps, with a dedicated soundtrack of low strings and distant bells. The score switches with the selected scene when sound is on.
 
 ## Paid AI generation
 

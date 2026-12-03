@@ -39,7 +39,7 @@ ID = re.compile(r"[0-9a-f]{24}")
 JOBS = {}
 JOBS_LOCK = Lock()
 CLIENT_JOBS = {}
-WORKERS = ThreadPoolExecutor(max_workers=2)
+WORKERS = ThreadPoolExecutor(max_workers=1 if os.getenv("RENDER") == "true" else 2)
 
 
 def matches_key(expected, supplied):
