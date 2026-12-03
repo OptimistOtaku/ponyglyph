@@ -15,7 +15,8 @@ import time
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 
-from catalog import ROOT, SAMPLES, BUILT_IN_SCENES, LIVE_SCENES, instructions, pack
+from catalog import ROOT, SAMPLES, BUILT_IN_SCENES, FEATURED_SCENES, instructions, pack
+from checkout import checkout_link, claim_checkout, verify_checkout
 from generation import GenerationError, Runway, generate
 from render import effects, encode_loop, ffmpeg, still_loop
 from settings import studio_setting
@@ -30,6 +31,7 @@ ASSETS = {"loop.mp4": "video/mp4", "poster.jpg": "image/jpeg", "background.zip":
 STATIC = {
     "/": ("index.html", "text/html"), "/styles.css": ("styles.css", "text/css"),
     "/studio.js": ("studio.js", "text/javascript"), "/player.js": ("player.js", "text/javascript"),
+    "/dark-fantasy.mp3": ("dark-fantasy.mp3", "audio/mpeg"),
     "/meadow.mp3": ("meadow.mp3", "audio/mpeg"),
     "/player.css": ("player.css", "text/css"),
 }
@@ -72,12 +74,12 @@ def update_job(job_id, **fields):
         JOBS[job_id].update(fields)
 
 
-def worker(job_id, job_key, prompt, parent, local_effects):
+def worker(job_id, job_key, prompt, parent, local_effects, claim):
     folder = DATA / job_id
     try:
         folder.mkdir(parents=True, exist_ok=False)
         source = (parent[1] / "reference.jpg").read_bytes() if parent[1] else None
-        if KEY:
+        if claim:
             generate(Runway(KEY), prompt, folder, source,
                      lambda: update_job(job_id, state="rendering"))
         else:
@@ -100,7 +102,9 @@ def worker(job_id, job_key, prompt, parent, local_effects):
             "crop": crop, "heading": original["heading"] if original else "Your next|chapter.",
             "kicker": original["kicker"] if original else "A NEW POINT OF VIEW",
         }
-        if not KEY:
+        if original and original.get("collection"):
+            info["collection"] = original["collection"]
+        if not claim:
             info["localModes"] = sorted(local_effects)
         pack(folder, info)
         staged = folder / "scene.tmp"
@@ -121,7 +125,10 @@ def worker(job_id, job_key, prompt, parent, local_effects):
         logger.error("Unexpected generation failure for %s", job_id)
         update_job(job_id, state="error", error="Generation failed. Try again in a moment.")
     finally:
-        if not (folder / "scene.json").exists() and folder.is_dir():
+        complete = (folder / "scene.json").exists()
+        if claim and not complete:
+            claim.unlink(missing_ok=True)
+        if not complete and folder.is_dir():
             for filename in ("loop.mp4", "poster.jpg", "background.zip", "reference.jpg", "source.mp4", "scene.tmp"):
                 (folder / filename).unlink(missing_ok=True)
             try:
@@ -130,7 +137,7 @@ def worker(job_id, job_key, prompt, parent, local_effects):
                 pass
 
 
-def queue_job(prompt, parent, local_effects, address):
+def queue_job(prompt, parent, local_effects, address, claim=None):
     job_id, job_key = secrets.token_hex(12), secrets.token_urlsafe(24)
     now = time.monotonic()
     with JOBS_LOCK:
@@ -145,12 +152,11 @@ def queue_job(prompt, parent, local_effects, address):
                 del CLIENT_JOBS[client]
         if sum(item["state"] not in {"complete", "error"} for item in JOBS.values()) >= 4:
             return None
-        if KEY and len(CLIENT_JOBS.get(address, [])) >= 5:
+        if len(CLIENT_JOBS.get(address, [])) >= 5:
             return None
-        if KEY:
-            CLIENT_JOBS.setdefault(address, []).append(now)
+        CLIENT_JOBS.setdefault(address, []).append(now)
         JOBS[job_id] = {"key": job_key, "state": "generating", "created": now}
-    WORKERS.submit(worker, job_id, job_key, prompt, parent, local_effects)
+    WORKERS.submit(worker, job_id, job_key, prompt, parent, local_effects, claim)
     return {"id": job_id, "key": job_key}
 
 
@@ -265,8 +271,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/scenes":
             return self.json({
-                "scenes": [client_scene({**scene, "id": slug, "public": True}) for slug, scene in LIVE_SCENES.items()],
-                "generation": bool(KEY), "publicOrigin": ORIGIN, "cursor": CURSOR,
+                "scenes": [client_scene({**scene, "id": slug, "public": True}) for slug, scene in FEATURED_SCENES.items()],
+                "generation": bool(KEY and checkout_link()), "checkoutUrl": checkout_link() if KEY else "",
+                "publicOrigin": ORIGIN, "cursor": CURSOR,
             })
         if path.startswith("/api/jobs/"):
             with JOBS_LOCK:
@@ -285,7 +292,7 @@ class Handler(BaseHTTPRequestHandler):
             if scene:
                 if route == "asset" and slug in BUILT_IN_SCENES and name == "thumb.jpg" and (folder / name).is_file():
                     return self.file(folder / name, "image/jpeg", True)
-                if route == "asset" and slug in LIVE_SCENES and name == "preview.mp4":
+                if route == "asset" and slug in FEATURED_SCENES and name == "preview.mp4":
                     return self.file(folder / name, "video/mp4", True)
                 if name in ASSETS:
                     return self.file(folder / name, ASSETS[name], scene["public"], name == "background.zip")
@@ -337,12 +344,28 @@ class Handler(BaseHTTPRequestHandler):
         if base and not parent[0]:
             return self.json({"error": "The selected scene could not be found."}, 404)
         local_effects = effects(prompt)
-        if not KEY and not base:
-            return self.json({"error": "New scenes need a Runway API key on the server. You can still customize an example with color, light, or weather."}, 503)
-        if not KEY and not local_effects:
-            return self.json({"error": "Local edits support binary glyphs and changes like golden light, blue night, snowfall, rain, and purple mist. New subjects and objects need a Runway API key."}, 422)
-        job = queue_job(prompt.strip(), parent, local_effects, self.client_address[0])
+        mode = body.get("mode", "local" if not KEY else "ai")
+        if mode not in ("local", "ai"):
+            return self.json({"error": "Choose a supported rendering mode."}, 400)
+        claim = None
+        if mode == "local":
+            if not base:
+                return self.json({"error": "New scenes require paid AI generation."}, 503)
+            if not local_effects:
+                return self.json({"error": "Free edits support binary glyphs, golden light, blue night, snowfall, rain and purple mist."}, 422)
+        else:
+            if not KEY or not checkout_link():
+                return self.json({"error": "Paid AI generation is unavailable."}, 503)
+            session = body.get("checkout")
+            if not verify_checkout(session):
+                return self.json({"error": "A completed Ponyglyph checkout is required for AI generation."}, 402)
+            claim = claim_checkout(DATA, session)
+            if not claim:
+                return self.json({"error": "This checkout is already in use or has been redeemed."}, 409)
+        job = queue_job(prompt.strip(), parent, local_effects, self.client_address[0], claim)
         if job is None:
+            if claim:
+                claim.unlink(missing_ok=True)
             return self.json({"error": "Generation is busy or your hourly limit was reached. Try again later."}, 429)
         return self.json(job, 202)
 

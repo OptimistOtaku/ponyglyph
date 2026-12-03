@@ -39,7 +39,20 @@ python server.py
 
 Open **[the local studio](http://127.0.0.1:8765/)**. Windows users can also launch **Start Ponyglyph.cmd**. If FFmpeg is outside your PATH, set `FFMPEG_PATH` to its executable.
 
-The six built-in scenes and local edits work without an API key. To generate new subjects from arbitrary prompts, set `RUNWAYML_API_SECRET` in the server environment and restart. That path generates reference frames and an anchored video, then converts the footage to ASCII. Usage is billed to the configured Runway account.
+The six built-in scenes and local edits work without an API key. To generate new subjects from arbitrary prompts, configure paid AI generation below. That path generates reference frames and an anchored video, then converts the footage to ASCII. Usage is billed to the configured Runway account.
+
+## Dark Fantasy
+
+The Eclipse Abbey and the Drowned Shrine add original Gothic landscapes, moving ASCII embers and wisps, and a dedicated soundtrack of low strings and distant bells. The score switches with the selected scene when sound is on.
+
+## Paid AI generation
+
+Free atmospheric edits use the local renderer. Paid AI generation uses one verified Stripe Checkout Session per render. Keep the payment and Runway credentials server-side.
+
+- Create a **one-time** Stripe Payment Link for one render and choose its price. Use immediate payment methods, and set its completion redirect to `https://YOUR-STUDIO/?checkout={CHECKOUT_SESSION_ID}`.
+- Set `PONYGLYPH_CHECKOUT_URL`, `PONYGLYPH_STRIPE_PAYMENT_LINK_ID`, `STRIPE_SECRET_KEY`, and `RUNWAYML_API_SECRET`.
+- Use persistent `PONYGLYPH_DATA` for purchased outputs and checkout redemption records. Run one service instance. Test in Stripe test mode before enabling live payments.
+- The app verifies the paid session and its Payment Link with Stripe before starting Runway. A failed render releases its receipt for another attempt in the same browser. An interrupted service process can require manual reconciliation.
 
 ## Add a scene to your site
 

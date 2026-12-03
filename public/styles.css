@@ -218,3 +218,13 @@ body.copy-right .phone-copy{text-align:right}
   .footer-layout{grid-template-columns:1fr 1fr}
   .footer-layout section:first-child{grid-column:1/-1}
 }
+.dark-fantasy{background:linear-gradient(180deg,#0c1919ad,#1b1521cb 60%,#18141fc4)}
+.dark-fantasy header{color:#fcdfca}
+.dark-fantasy header p{margin-top:12px;color:#e4d5dd}
+.dark-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px);max-width:1280px;margin-inline:auto}
+.dark-cards .example{position:relative;min-width:0;aspect-ratio:1.7;overflow:hidden;border:1px solid #eab9a860;border-radius:16px;background:#1d1422;color:#ffead8;text-align:left;cursor:pointer;padding:0}
+.dark-cards img{width:100%;height:100%;object-fit:cover;display:block}
+.render-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e5eee2;font-size:14px}
+.render-mode select{padding:8px;background:#1d3029;color:#f1f1df;border:1px solid #e2f4de49;border-radius:8px;font:inherit;max-width:64%}
+.mode-hint{margin:8px 0 12px;color:#e5eee2;font-size:13px;line-height:1.4}
+@media(max-width:560px){.dark-cards{grid-template-columns:1fr}.tools .browse[href="#examples"]{display:none}}

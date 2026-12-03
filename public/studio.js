@@ -9,6 +9,8 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = find("phone-dialog");
 const phoneVideo = find("phone-video");
 const cards = find("cards");
+const darkCards = find("dark-cards");
+const renderMode = find("render-mode");
 const published = new Map();
 let scenes = [];
 let current;
@@ -103,7 +105,8 @@ function showScene(scene) {
     if (index) heading.append(document.createElement("br"));
     heading.append(document.createTextNode(line));
   });
-  for (const example of cards.children) {
+  syncSoundtrack(scene);
+  for (const example of [...cards.children, ...darkCards.children]) {
     example.setAttribute("aria-pressed", String(scene.id === example.dataset.scene));
   }
   syncClips();
@@ -123,7 +126,7 @@ function selectExample(scene) {
   if (form.getAttribute("aria-busy") !== "true") showStatus(status, "");
 }
 
-function makeCard(scene, repeated = false) {
+function makeCard(scene, repeated = false, chapter = false) {
   const card = node("button", "example");
   card.type = "button";
   if (repeated) {
@@ -135,17 +138,31 @@ function makeCard(scene, repeated = false) {
   card.setAttribute("aria-label", scene.title);
   card.setAttribute("aria-pressed", "false");
   card.style.setProperty("--crop", scene.crop + "%");
-  const poster = node("video");
-  poster.poster = asset(scene, "thumb.jpg");
-  poster.dataset.src = asset(scene, "preview.mp4");
-  poster.preload = "none";
-  poster.muted = poster.loop = poster.playsInline = true;
-  poster.setAttribute("aria-hidden", "true");
-  clipObserver.observe(poster);
+  const poster = node(chapter ? "img" : "video");
+  if (chapter) {
+    poster.src = asset(scene, "thumb.jpg");
+    poster.alt = "";
+    poster.loading = "lazy";
+  } else {
+    poster.poster = asset(scene, "thumb.jpg");
+    poster.dataset.src = asset(scene, "preview.mp4");
+    poster.preload = "none";
+    poster.muted = poster.loop = poster.playsInline = true;
+    poster.setAttribute("aria-hidden", "true");
+    clipObserver.observe(poster);
+  }
   const content = node("span", "example-copy");
   content.append(node("span", "example-name", scene.title), node("span", "example-description", scene.description));
   card.append(poster, content);
-  card.addEventListener("click", () => selectExample(scene));
+  card.addEventListener("click", () => {
+    selectExample(scene);
+    if (chapter) {
+      const heading = find("scene-label");
+      heading.tabIndex = -1;
+      heading.focus({preventScroll: true});
+      find("exhibit").scrollIntoView({behavior: motion.matches ? "instant" : "smooth"});
+    }
+  });
   return card;
 }
 
@@ -199,6 +216,7 @@ const railNext = find("rail-next");
 const rail = find("examples");
 const railSpeed = 29;
 let loopWidth = 0;
+let railSceneCount = 0;
 let railVisible = false;
 let railHovered = false;
 let railHeld = false;
@@ -230,7 +248,7 @@ function syncRailMotion() {
 
 new ResizeObserver(() => {
   const first = cards.firstElementChild;
-  const repeat = cards.children[scenes.length];
+  const repeat = cards.children[railSceneCount];
   loopWidth = first && repeat ? repeat.getBoundingClientRect().left - first.getBoundingClientRect().left : 0;
   syncRailMotion();
 }).observe(cards);
@@ -246,7 +264,7 @@ function deferRail() {
 function scrollRail(direction) {
   if (!loopWidth) return;
   deferRail();
-  const step = loopWidth / scenes.length;
+  const step = loopWidth / railSceneCount;
   let left = cards.scrollLeft;
   // The repeated cards make either reset visually identical.
   if (direction < 0 && left < step) left += loopWidth;
@@ -282,6 +300,13 @@ document.addEventListener("visibilitychange", () => {
 
 const score = find("score");
 score.volume = .38;
+function syncSoundtrack(scene) {
+  const track = scene.collection === "dark" ? "/dark-fantasy.mp3" : "/meadow.mp3";
+  if (score.getAttribute("src") === track) return;
+  const resume = !score.paused;
+  score.src = track;
+  if (resume) score.play().catch(syncMusic);
+}
 function syncMusic() {
   find("music-label").textContent = score.paused ? "Sound off" : "Sound on";
   find("music").setAttribute("aria-pressed", String(!score.paused));
@@ -302,6 +327,19 @@ cards.addEventListener("keydown", (event) => {
   if (next && next.tabIndex !== -1) next.focus();
 });
 
+let checkoutSession = new URLSearchParams(location.search).get("checkout")
+  || sessionStorage.getItem("ponyglyph-checkout");
+function syncRenderMode() {
+  const paid = renderMode.value === "ai";
+  find("mode-hint").textContent = paid
+    ? (settings.generation ? (checkoutSession ? "Checkout received. Generate your paid scene." : "One AI render per purchase. See the price at Stripe Checkout.")
+       : "Paid AI generation is currently unavailable.")
+    : "Free edits change light, weather, or glyphs on an existing scene.";
+  const label = paid && settings.generation && !checkoutSession ? "Continue to checkout" : "Generate background";
+  find("generate-button").lastChild.textContent = " " + label;
+}
+renderMode.addEventListener("change", syncRenderMode);
+
 function updateCounter() {
   find("counter").textContent = promptField.value.length + " / 1000";
 }
@@ -316,6 +354,8 @@ document.querySelectorAll("[data-prompt]").forEach((button) => {
 });
 find("clear-base").addEventListener("click", () => {
   setBase(base ? null : current);
+  renderMode.value = base ? "local" : "ai";
+  syncRenderMode();
   showStatus(status, base || settings.generation ? "" : "New scenes require a Runway connection. You can customize an example here.");
   promptField.focus();
 });
@@ -356,19 +396,35 @@ form.addEventListener("submit", async (event) => {
     promptField.focus();
     return;
   }
+  const paid = renderMode.value === "ai";
+  if (paid && !settings.generation) {
+    showStatus(status, "Paid AI generation is currently unavailable.", true);
+    return;
+  }
+  if (paid && !checkoutSession) {
+    sessionStorage.setItem("ponyglyph-draft", JSON.stringify({prompt, base}));
+    location.assign(settings.checkoutUrl);
+    return;
+  }
   const requestedRevision = revision;
   const button = find("generate-button");
   button.disabled = true;
   form.setAttribute("aria-busy", "true");
-  showStatus(status, settings.generation ? "Creating and rendering your ASCII loop. This can take a few minutes." : "Rendering your ASCII loop…");
+  showStatus(status, paid ? "Creating and rendering your ASCII loop. This can take a few minutes." : "Rendering your ASCII loop…");
   try {
-    const job = await api("/api/generate", { prompt, base: base?.id, key: base?.key });
+    const job = await api("/api/generate", { prompt, base: base?.id, key: base?.key, mode: renderMode.value, checkout: paid ? checkoutSession : null });
     let result;
     do {
       await new Promise((resolve) => setTimeout(resolve, 1300));
       result = await api("/api/jobs/" + job.id + "?key=" + encodeURIComponent(job.key));
       if (result.state === "rendering") showStatus(status, "Rendering the ASCII loop…");
     } while (!result.scene);
+    if (paid) {
+      checkoutSession = null;
+      sessionStorage.removeItem("ponyglyph-checkout");
+      sessionStorage.removeItem("ponyglyph-draft");
+      syncRenderMode();
+    }
     if (requestedRevision === revision) {
       showScene(result.scene); find("exhibit").scrollIntoView({behavior: motion.matches ? "instant" : "smooth"});
       setBase(result.scene);
@@ -637,9 +693,24 @@ dialog.querySelectorAll("[data-tab]").forEach((button) => {
 
 try {
   ({ scenes, ...settings } = await api("/api/scenes"));
-  cards.replaceChildren(...scenes.map(scene => makeCard(scene)), ...scenes.map(scene => makeCard(scene, true)));
+  const landscapeScenes = scenes.filter(scene => scene.collection !== "dark");
+  railSceneCount = landscapeScenes.length;
+  cards.replaceChildren(...landscapeScenes.map(scene => makeCard(scene)), ...landscapeScenes.map(scene => makeCard(scene, true)));
+  darkCards.replaceChildren(...scenes.filter(scene => scene.collection === "dark").map(scene => makeCard(scene, false, true)));
   showScene(scenes[0]);
   setBase(scenes[0]);
+  if (checkoutSession) {
+    sessionStorage.setItem("ponyglyph-checkout", checkoutSession);
+    history.replaceState(null, "", location.pathname + "#compose");
+    const draft = JSON.parse(sessionStorage.getItem("ponyglyph-draft") || "null");
+    if (draft?.base) showScene(draft.base);
+    setBase(draft?.base ?? null);
+    promptField.value = draft?.prompt || "";
+    updateCounter();
+    renderMode.value = "ai";
+    find("compose").scrollIntoView();
+  }
+  syncRenderMode();
 } catch (error) {
   find("scene-description").textContent = "The studio could not load. Refresh to try again.";
   find("add-current").disabled = find("customize").disabled = true;

@@ -23,6 +23,7 @@
   <a class="signature" href="/" aria-label="Ponyglyph home"><span class="monogram" aria-hidden="true">✳</span>Ponyglyph</a>
   <div class="tools" aria-label="Playback controls">
    <a class="browse" href="#examples">Scenes ↓</a>
+   <a class="browse" href="#dark-fantasy">Dark Fantasy</a>
    <button id="music" type="button" aria-pressed="false" title="Play or mute the original soundtrack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg> <span id="music-label">Sound off</span></button>
    <button id="play" type="button" aria-label="Pause animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button>
   </div>
@@ -60,6 +61,10 @@
   <div class="cards" id="cards" aria-label="Choose a live background"></div>
   <a class="collection-preview" href="#exhibit">Full-screen preview <span aria-hidden="true">↑</span></a>
  </section>
+ <section id="dark-fantasy" class="collection dark-fantasy" aria-labelledby="dark-title">
+  <header><div><h2 id="dark-title">Dark Fantasy</h2><p>Eclipsed ruins, drowned shrines, and the things that haunt them.</p></div></header>
+  <div id="dark-cards" class="dark-cards" aria-label="Dark Fantasy scenes"></div>
+ </section>
  <section id="compose" class="compose" aria-labelledby="editor-title"><div class="composer">
 
     <div class="controls-top">
@@ -67,6 +72,10 @@
      <button type="button" class="text-button" id="clear-base">Start new</button>
     </div>
     <form id="generate">
+     <label class="render-mode">Rendering mode
+      <select id="render-mode"><option value="local">Free atmospheric edits</option><option value="ai">Paid AI generation</option></select>
+     </label>
+     <p id="mode-hint" class="mode-hint">Free edits change light, weather, or glyphs on an existing scene.</p>
      <label for="prompt" class="sr-only">Your prompt</label>
      <div class="prompt-box">
       <textarea id="prompt" name="prompt" maxlength="1000" rows="3" placeholder="How should the scene change?"></textarea>

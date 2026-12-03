@@ -46,7 +46,16 @@ SCENE_MOTION = {
 MOTION_SCENES = {slug + "-motion": {**info, "localModes": SCENE_MOTION[slug]}
                for slug, info in FINE_SCENES.items()}
 LIVE_SCENES = {slug + "-glyphs": {**info, "localModes": SCENE_MOTION[slug]} for slug, info in FINE_SCENES.items()}
-BUILT_IN_SCENES = {**SCENES, **HD_SCENES, **PAINTINGS, **FINE_SCENES, **MOTION_SCENES, **LIVE_SCENES}
+DARK_SCENES = {
+    "eclipse-abbey": {"title": "The Eclipse Abbey", "description": "An abandoned bell tower watches a copper eclipse.",
+                     "crop": 58, "heading": "When the|bells stop.", "kicker": "DARK FANTASY",
+                     "collection": "dark", "localModes": ("eclipse", "embers")},
+    "drowned-shrine": {"title": "The Drowned Shrine", "description": "Cold lights lead deeper into a flooded forest.",
+                      "crop": 52, "heading": "Follow the|cold lights.", "kicker": "DARK FANTASY",
+                      "collection": "dark", "localModes": ("shrine", "wisps")},
+}
+FEATURED_SCENES = {**LIVE_SCENES, **DARK_SCENES}
+BUILT_IN_SCENES = {**SCENES, **HD_SCENES, **PAINTINGS, **FINE_SCENES, **MOTION_SCENES, **FEATURED_SCENES}
 
 GUIDE = """Ponyglyph background
 

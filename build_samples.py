@@ -1,15 +1,20 @@
 """Render a new version of the examples from the retained source artwork."""
+import argparse
 import subprocess
-import sys
 from pathlib import Path
 from PIL import Image
 
-from catalog import LIVE_SCENES, SAMPLES, pack
+from catalog import DARK_SCENES, LIVE_SCENES, SAMPLES, pack
 from render import ffmpeg, encode_loop, reference_jpeg, still_loop
 
-if len(sys.argv) != len(LIVE_SCENES) + 1:
-    raise SystemExit("Usage: python build_samples.py aurora stars bookshop lakeside city forest")
-for (slug, scene), source in zip(LIVE_SCENES.items(), sys.argv[1:], strict=True):
+parser = argparse.ArgumentParser()
+parser.add_argument("--dark", action="store_true")
+parser.add_argument("sources", nargs="+")
+args = parser.parse_args()
+scenes = DARK_SCENES if args.dark else LIVE_SCENES
+if len(args.sources) != len(scenes):
+    parser.error("Supply one image for each scene in catalog order.")
+for (slug, scene), source in zip(scenes.items(), args.sources, strict=True):
     folder = SAMPLES / slug
     folder.mkdir(exist_ok=False)
     artwork = reference_jpeg(Path(source).read_bytes())

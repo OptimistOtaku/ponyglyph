@@ -137,6 +137,10 @@ def effects(prompt):
 
 # Normalized shorelines and silhouettes traced on the six retained paintings.
 REGIONS = {
+    "eclipse": [(0,.7),(.45,.65),(.82,.7),(1,.87),(1,1),(0,1)],
+    "shrine": [(0,.74),(.35,.71),(.66,.73),(1,.81),(1,1),(0,1)],
+    "embers": [(0,.23),(1,.2),(1,.82),(0,.87)],
+    "wisps": [(.05,.43),(.92,.45),(.88,.88),(.13,.87)],
     "fjord": [(0,.62),(.49,.60),(.55,.64),(.92,.80),(.83,.88),(.55,.99),(0,1)],
     "lake": [(0,.57),(.54,.56),(.45,.64),(.39,.70),(.72,.80),(.75,.9),(.56,1),(0,.91)],
     "stream": [(.21,.70),(.38,.70),(.34,.76),(.49,.80),(.72,.88),(.81,.94),(.84,1),(.52,1),(.37,.87),(.20,.78)],
@@ -157,7 +161,7 @@ def glyph_layer(still, modes, rng):
     # Each mote owns a starting cell and travel path. Paint its glyph at the
     # destination on each frame; never sample the painting at displaced coordinates.
     regions = {name: soft_region(points) for name, points in REGIONS.items() if name in modes}
-    water = next((regions[k] for k in ("fjord", "lake", "stream", "puddles") if k in regions), None)
+    water = next((regions[k] for k in ("fjord", "lake", "stream", "puddles", "eclipse", "shrine") if k in regions), None)
     tracks = []
     def seed(mask, count, kind, color):
         rows, cols = np.where(mask > .5)
@@ -173,6 +177,10 @@ def glyph_layer(still, modes, rng):
         still[:] = still * (1 - .90 * sky[..., None]) + sky_color * .90 * sky[..., None]
     if water is not None:
         seed(water, 1900, "ripple", [.73, .93, .95])
+    if "embers" in regions:
+        seed(regions["embers"], 170, "ember", [1, .58, .33])
+    if "wisps" in regions:
+        seed(regions["wisps"], 115, "wisp", [.43, 1, .87])
     if "stars" in modes:
         seed((GRID_Y < ROWS * .23) & (GRID_X < COLS * .70), 105, "star", [1, .93, .72])
     for name in ("leaves", "harbour", "village"):
@@ -207,6 +215,10 @@ def glyph_layer(still, modes, rng):
                 r = (row + int(turn * ROWS)) % ROWS
                 c = (col + np.rint(2*np.sin(angle + offset*6)).astype(int)) % COLS
                 glyph = 13 if kind == "rain" else 5
+            elif kind in ("ember", "wisp"):
+                r = np.clip(row - (life * (34 if kind == "ember" else 18)).astype(int), 0, ROWS - 1)
+                c = np.clip(col + np.rint(9*np.sin(math.tau*life)).astype(int), 0, COLS - 1)
+                glyph = 5 if kind == "wisp" else 2
             else:
                 r = (row + np.rint(1.5*np.sin(math.tau*life)).astype(int)) % ROWS
                 c = (col + (life * (3 if kind == "star" else 22)).astype(int)) % COLS

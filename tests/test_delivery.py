@@ -126,7 +126,7 @@ class DeliveryTest(unittest.TestCase):
 
     def test_all_homepage_examples_use_identical_media_for_export(self):
         response = json.loads(self.request("/api/scenes")[2])
-        self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs"])
+        self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs", "eclipse-abbey", "drowned-shrine"])
         for scene in response["scenes"]:
             expected = self.compare_assets(scene["id"])
             self.verify_public(scene["id"], expected)
@@ -163,7 +163,12 @@ class DeliveryTest(unittest.TestCase):
         self.enterContext(patch.object(server, "KEY", "fixture"))
         self.enterContext(patch.dict(os.environ, {"PONYGLYPH_RUNWAY_API": provider, "PONYGLYPH_POLL_SECONDS": "0.01"}))
         prompt = "A moonlit salt flat with a lone radio tower shifting to dawn."
-        scene = self.create(prompt)
+        paid_session = "cs_test_ponyglyphfixture123"
+        self.enterContext(patch.object(server, "checkout_link", return_value="https://buy.stripe.com/example"))
+        self.enterContext(patch.object(server, "verify_checkout", side_effect=lambda session: session == paid_session))
+        self.assertEqual(self.request("/api/generate", {"prompt": prompt, "mode": "ai"})[0], 402)
+        scene = self.create(prompt, mode="ai", checkout=paid_session)
+        self.assertEqual(self.request("/api/generate", {"prompt": prompt, "mode": "ai", "checkout": paid_session})[0], 409)
         routes = [path for path, _ in RunwayFixture.calls]
         self.assertEqual(routes, ["/v1/text_to_image", "/v1/text_to_image", "/v1/image_to_video"])
         first, anchored, video = [payload for _, payload in RunwayFixture.calls]
