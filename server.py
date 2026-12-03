@@ -228,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
         start, end, status = 0, size - 1, 200
         extra = {"Accept-Ranges": "bytes"}
         requested = self.headers.get("Range")
-        if requested and kind == "video/mp4":
+        if requested and kind in {"video/mp4", "audio/mpeg"}:
             match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested)
             valid = bool(match and (match[1] or match[2]))
             if valid and match[1]:
