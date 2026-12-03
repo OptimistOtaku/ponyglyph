@@ -1,7 +1,6 @@
 """Server-side Runway integration. Rendering and exports remain local."""
 import base64
 import json
-import os
 from pathlib import Path
 import time
 from urllib.error import HTTPError
@@ -9,6 +8,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from render import encode_loop, reference_jpeg, video_loop
+from settings import studio_setting
 
 
 class GenerationError(RuntimeError):
@@ -20,7 +20,7 @@ def as_data(jpeg):
 
 
 def fetch_media(url, limit):
-    if urlsplit(url).scheme != "https" and not os.getenv("GLYPHFIELD_RUNWAY_API"):
+    if urlsplit(url).scheme != "https" and not studio_setting("RUNWAY_API"):
         raise GenerationError("The generation service returned an invalid media link.")
     with urlopen(url, timeout=45) as response:
         data = response.read(limit + 1)
@@ -31,8 +31,8 @@ def fetch_media(url, limit):
 
 class Runway:
     def __init__(self, key):
-        self.origin = os.getenv("GLYPHFIELD_RUNWAY_API", "https://api.dev.runwayml.com").rstrip("/")
-        self.poll_interval = float(os.getenv("GLYPHFIELD_POLL_SECONDS", "5"))
+        self.origin = studio_setting("RUNWAY_API", "https://api.dev.runwayml.com").rstrip("/")
+        self.poll_interval = float(studio_setting("POLL_SECONDS", "5"))
         self.headers = {
             "Authorization": "Bearer " + key,
             "X-Runway-Version": "2024-11-06",

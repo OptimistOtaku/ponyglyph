@@ -431,10 +431,10 @@ function codeFor(scene) {
   const poster = publicLink(scene) + "/poster.jpg";
   return [
     "<!-- Paste inside your hero, before its content. Give the hero position:relative. -->",
-    '<div class="glyphfield-bg" style="position:absolute;inset:0;z-index:0;overflow:hidden;background:#161021 url(' + poster + ') ' + scene.crop + '% center/cover">',
+    '<div class="ponyglyph-bg" style="position:absolute;inset:0;z-index:0;overflow:hidden;background:#161021 url(' + poster + ') ' + scene.crop + '% center/cover">',
     '  <iframe title="Decorative ASCII background" aria-hidden="true" tabindex="-1" sandbox="allow-scripts" src="' + url + '" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe>',
     "</div>",
-    '<button class="glyphfield-pause" type="button" style="position:absolute;right:1rem;bottom:1rem;z-index:2" hidden>Pause background</button>',
+    '<button class="ponyglyph-pause" type="button" style="position:absolute;right:1rem;bottom:1rem;z-index:2" hidden>Pause background</button>',
     "<script>",
     "(() => {",
     "  const button = document.currentScript.previousElementSibling;",
@@ -446,7 +446,7 @@ function codeFor(scene) {
     "  let paused = false;",
     "  button.addEventListener('click', () => {",
     "    paused = !paused;",
-    "    frame.contentWindow.postMessage({ glyphfield: paused ? 'pause' : 'play' }, '*');",
+    "    frame.contentWindow.postMessage({ ponyglyph: paused ? 'pause' : 'play' }, '*');",
     "    button.textContent = paused ? 'Play background' : 'Pause background';",
     "  });",
     "})();",
@@ -467,7 +467,7 @@ function addTextPreview(content) {
 function downloadLink(scene) {
   const link = node("a", "button primary", "Download ZIP");
   link.href = asset(scene, "background.zip");
-  link.download = "glyphfield-" + scene.id + ".zip";
+  link.download = "ponyglyph-" + scene.id + ".zip";
   return link;
 }
 

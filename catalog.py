@@ -48,7 +48,7 @@ MOTION_SCENES = {slug + "-motion": {**info, "localModes": SCENE_MOTION[slug]}
 LIVE_SCENES = {slug + "-glyphs": {**info, "localModes": SCENE_MOTION[slug]} for slug, info in FINE_SCENES.items()}
 BUILT_IN_SCENES = {**SCENES, **HD_SCENES, **PAINTINGS, **FINE_SCENES, **MOTION_SCENES, **LIVE_SCENES}
 
-GUIDE = """Glyphfield background
+GUIDE = """Ponyglyph background
 
 Place the MP4 and poster in your site's static assets. Use a native <video>
 with muted, loop, and playsinline. Fill the hero with object-fit: cover and

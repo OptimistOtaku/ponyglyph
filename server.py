@@ -1,4 +1,4 @@
-"""Glyphfield studio and immutable background delivery."""
+"""Ponyglyph studio and immutable background delivery."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hmac
@@ -18,13 +18,14 @@ from urllib.parse import parse_qs, urlsplit
 from catalog import ROOT, SAMPLES, BUILT_IN_SCENES, LIVE_SCENES, instructions, pack
 from generation import GenerationError, Runway, generate
 from render import effects, encode_loop, ffmpeg, still_loop
+from settings import studio_setting
 
-logger = logging.getLogger("glyphfield")
+logger = logging.getLogger("ponyglyph")
 PUBLIC = ROOT / "public"
-DATA = Path(os.getenv("GLYPHFIELD_DATA", ROOT / "data")).resolve()
-ORIGIN = os.getenv("GLYPHFIELD_PUBLIC_ORIGIN", "").rstrip("/")
+DATA = Path(studio_setting("DATA", ROOT / "data")).resolve()
+ORIGIN = studio_setting("PUBLIC_ORIGIN", "").rstrip("/")
 KEY = os.getenv("RUNWAYML_API_SECRET", "").strip()
-CURSOR = os.getenv("GLYPHFIELD_CURSOR", "") == "1"
+CURSOR = studio_setting("CURSOR", "") == "1"
 ASSETS = {"loop.mp4": "video/mp4", "poster.jpg": "image/jpeg", "background.zip": "application/zip"}
 STATIC = {
     "/": ("index.html", "text/html"), "/styles.css": ("styles.css", "text/css"),
@@ -158,8 +159,8 @@ def snapshot_html(scene):
     title = escape(scene["title"])
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>{title} — Glyphfield background</title><link rel="stylesheet" href="/styles.css"></head>
-<body><main class="snapshot"><a class="brand" href="/">✳ Glyphfield.</a>
+<title>{title} — Ponyglyph background</title><link rel="stylesheet" href="/styles.css"></head>
+<body><main class="snapshot"><a class="brand" href="/">✳ Ponyglyph.</a>
 <h1>{title}</h1><img src="/s/{slug}/poster.jpg" alt="Still frame of the ASCII scene">
 <div class="dialog-actions"><a class="button primary" href="/s/{slug}/background.zip">Download ZIP</a>
 <a class="button" href="/s/{slug}/loop.mp4">Silent loop MP4</a>
@@ -173,7 +174,7 @@ def player_html(scene):
     slug = scene["id"]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>ASCII background — Glyphfield</title><link rel="stylesheet" href="/player.css"><script defer src="/player.js"></script></head>
+<title>ASCII background — Ponyglyph</title><link rel="stylesheet" href="/player.css"><script defer src="/player.js"></script></head>
 <body style="--crop:{scene['crop']}%"><img src="/s/{slug}/poster.jpg" alt="">
 <video muted loop playsinline preload="none" aria-hidden="true" data-src="/s/{slug}/loop.mp4"></video>
 </body></html>"""
@@ -235,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
             extra["Content-Range"] = f"bytes {start}-{end}/{size}"
             status = 206
         if download:
-            extra["Content-Disposition"] = 'attachment; filename="glyphfield-background.zip"'
+            extra["Content-Disposition"] = 'attachment; filename="ponyglyph-background.zip"'
         cache = "public, max-age=31536000, immutable" if public else "no-store"
         self.headers_for(status, end - start + 1, kind, cache, extra)
         if self.command == "HEAD":
@@ -300,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.headers.get("Sec-Fetch-Site") == "cross-site":
             self.close_connection = True
-            return self.json({"error": "Use the Glyphfield studio to make this request."}, 403)
+            return self.json({"error": "Use the Ponyglyph studio to make this request."}, 403)
         path = urlsplit(self.path).path
         if path not in {"/api/generate", "/api/publish"}:
             self.close_connection = True
@@ -350,9 +351,9 @@ def main():
     if ORIGIN:
         origin = urlsplit(ORIGIN)
         if origin.scheme not in {"http", "https"} or not origin.hostname or origin.path or origin.query or origin.fragment or origin.username or re.search(r'[\s"<>]', ORIGIN):
-            raise SystemExit("GLYPHFIELD_PUBLIC_ORIGIN must be a plain HTTP or HTTPS origin.")
-    parser = argparse.ArgumentParser(description="Start Glyphfield")
-    parser.add_argument("--host", default=os.getenv("GLYPHFIELD_HOST", "127.0.0.1"))
+            raise SystemExit("PONYGLYPH_PUBLIC_ORIGIN must be a plain HTTP or HTTPS origin.")
+    parser = argparse.ArgumentParser(description="Start Ponyglyph")
+    parser.add_argument("--host", default=studio_setting("HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.getenv("PORT", "8765")))
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
@@ -361,7 +362,7 @@ def main():
     except RuntimeError as exc:
         logger.warning("%s", exc)
     with Server((args.host, args.port), Handler) as server:
-        print(f"Glyphfield is ready at http://{args.host}:{server.server_port}", flush=True)
+        print(f"Ponyglyph is ready at http://{args.host}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

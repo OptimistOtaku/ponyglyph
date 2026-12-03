@@ -58,7 +58,7 @@ class DeliveryTest(unittest.TestCase):
         return "http://127.0.0.1:" + str(instance.server_port)
 
     def setUp(self):
-        scratch = self.enterContext(tempfile.TemporaryDirectory(prefix="glyphfield-tests-"))
+        scratch = self.enterContext(tempfile.TemporaryDirectory(prefix="ponyglyph-tests-"))
         self.enterContext(patch.object(server, "DATA", Path(scratch)))
         self.enterContext(patch.object(server, "KEY", ""))
         self.enterContext(patch.object(server, "JOBS", {}))
@@ -103,6 +103,7 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(bundle.read("loop.mp4"), media)
             self.assertEqual(bundle.read("poster.jpg"), poster)
             self.assertIn(b"object-position", bundle.read("README.txt"))
+            self.assertIn(b"Ponyglyph background", bundle.read("README.txt"))
         status, headers, partial = self.request(prefix + "loop.mp4" + suffix, headers={"Range": "bytes=0-31"})
         self.assertEqual((status, partial), (206, media[:32]))
         self.assertEqual(headers["Content-Range"], f"bytes 0-31/{len(media)}")
@@ -160,7 +161,7 @@ class DeliveryTest(unittest.TestCase):
         RunwayFixture.calls.clear()
         provider = self.start_server(ThreadingHTTPServer(("127.0.0.1", 0), RunwayFixture))
         self.enterContext(patch.object(server, "KEY", "fixture"))
-        self.enterContext(patch.dict(os.environ, {"GLYPHFIELD_RUNWAY_API": provider, "GLYPHFIELD_POLL_SECONDS": "0.01"}))
+        self.enterContext(patch.dict(os.environ, {"PONYGLYPH_RUNWAY_API": provider, "PONYGLYPH_POLL_SECONDS": "0.01"}))
         prompt = "A moonlit salt flat with a lone radio tower shifting to dawn."
         scene = self.create(prompt)
         routes = [path for path, _ in RunwayFixture.calls]

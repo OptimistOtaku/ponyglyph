@@ -27,8 +27,9 @@ video.addEventListener("playing", () => video.classList.add("ready"));
 video.addEventListener("error", () => video.classList.remove("ready"));
 window.addEventListener("message", (event) => {
   if (event.source !== window.parent) return;
-  if (event.data?.glyphfield !== "pause" && event.data?.glyphfield !== "play") return;
-  userPaused = event.data.glyphfield === "pause";
+  const command = event.data?.ponyglyph ?? event.data?.glyphfield;
+  if (command !== "pause" && command !== "play") return;
+  userPaused = command === "pause";
   syncPlayback();
 });
 syncPlayback();

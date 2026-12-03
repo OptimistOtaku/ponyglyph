@@ -1,6 +1,6 @@
 <div align="center">
 
-# ✳ Glyphfield
+# ✳ Ponyglyph
 
 **Animated ASCII landscapes for website heroes**
 
@@ -8,7 +8,7 @@
 
 <img src="docs/northern-lights.gif" width="900" alt="Mint and lavender ASCII curtains moving above a mountain fjord and its rippling reflection">
 
-*The Northern Lights loop, rendered by Glyphfield.*
+*The Northern Lights loop, rendered by Ponyglyph.*
 
 </div>
 
@@ -37,7 +37,7 @@ python -m pip install -r requirements.txt
 python server.py
 ```
 
-Open **[the local studio](http://127.0.0.1:8765/)**. Windows users can also launch **Start Glyphfield.cmd**. If FFmpeg is outside your PATH, set `FFMPEG_PATH` to its executable.
+Open **[the local studio](http://127.0.0.1:8765/)**. Windows users can also launch **Start Ponyglyph.cmd**. If FFmpeg is outside your PATH, set `FFMPEG_PATH` to its executable.
 
 The six built-in scenes and local edits work without an API key. To generate new subjects from arbitrary prompts, set `RUNWAYML_API_SECRET` in the server environment and restart. That path generates reference frames and an anchored video, then converts the footage to ASCII. Usage is billed to the configured Runway account.
 
@@ -57,9 +57,11 @@ Run a single Python server behind HTTPS with persistent storage. A Dockerfile is
 
 | Setting | Purpose |
 |---|---|
-| `GLYPHFIELD_PUBLIC_ORIGIN` | Public HTTPS origin used in agent handoffs and embeds. A localhost URL is only reachable from the same machine. |
-| `GLYPHFIELD_DATA` | Persistent storage for generated versions and their sharing state. |
-| `GLYPHFIELD_HOST`, `PORT` | Server bind address and port. The container listens on all interfaces. |
+| `PONYGLYPH_PUBLIC_ORIGIN` | Public HTTPS origin used in agent handoffs and embeds. A localhost URL is only reachable from the same machine. |
+| `PONYGLYPH_DATA` | Persistent storage for generated versions and their sharing state. |
+| `PONYGLYPH_HOST`, `PORT` | Server bind address and port. The container listens on all interfaces. |
+
+Existing deployments can continue to use their previous environment variable names. Update scripts to use the Ponyglyph names above.
 
 Configure request and spending limits at your hosting edge before opening paid generation to visitors. The in-memory queue limits concurrent jobs. If a parent site restricts embedded content, allow the studio origin in its frame policy or use the downloadable assets.
 
