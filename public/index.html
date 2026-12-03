@@ -22,9 +22,9 @@
  <header class="mast">
   <a class="signature" href="/" aria-label="Ponyglyph home"><span class="monogram" aria-hidden="true">✳</span>Ponyglyph</a>
   <div class="tools" aria-label="Playback controls">
-   <a class="browse" href="#examples">Scenes ↓</a>
+   <a class="browse" href="#examples">Browse scenes</a>
    <a class="browse" href="#dark-fantasy">Dark Fantasy</a>
-   <button id="music" type="button" aria-pressed="false" title="Play or mute the original soundtrack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg> <span id="music-label">Sound off</span></button>
+   <button id="music" type="button" aria-label="Sound off" aria-pressed="false" title="Play or mute the original soundtrack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg> <span id="music-label">Sound off</span></button>
    <button id="play" type="button" aria-label="Pause animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button>
   </div>
  </header>
@@ -32,7 +32,7 @@
  <main id="main" class="gallery">
   <section class="caption" aria-labelledby="scene-label">
    <p class="medium">Animated ASCII landscapes</p>
-   <h1 id="scene-label" aria-live="polite">Northern lights</h1>
+   <h1 tabindex="-1" id="scene-label" aria-live="polite">Northern lights</h1>
    <p id="scene-description">A warm window beneath the aurora on a quiet fjord.</p>
    <div class="hero-actions">
     <button type="button" class="button primary" id="quick-embed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg> Copy embed</button>
@@ -52,17 +52,15 @@
  <section id="examples" class="collection" aria-labelledby="library-title">
   <header>
    <h2 id="library-title">Scene collection</h2>
-   <div class="rail-controls">
-    <button type="button" id="rail-prev" aria-label="Previous examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button>
-    <button type="button" id="rail-toggle" aria-label="Pause carousel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button>
-    <button type="button" id="rail-next" aria-label="Next examples"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
-   </div>
+   <a class="collection-preview" href="#exhibit">View full screen <span aria-hidden="true">↑</span></a>
   </header>
   <div class="cards" id="cards" aria-label="Choose a live background"></div>
-  <a class="collection-preview" href="#exhibit">Full-screen preview <span aria-hidden="true">↑</span></a>
  </section>
  <section id="dark-fantasy" class="collection dark-fantasy" aria-labelledby="dark-title">
-  <header><div><h2 id="dark-title">Dark Fantasy</h2><p>Eclipsed ruins, drowned shrines, and the things that haunt them.</p></div></header>
+  <header>
+   <div><h2 id="dark-title">Dark Fantasy</h2><p>Eclipsed ruins, drowned shrines, and the things that haunt them.</p></div>
+   <a class="collection-preview" href="#exhibit">View full screen <span aria-hidden="true">↑</span></a>
+  </header>
   <div id="dark-cards" class="dark-cards" aria-label="Dark Fantasy scenes"></div>
  </section>
  <section id="compose" class="compose" aria-labelledby="editor-title"><div class="composer">

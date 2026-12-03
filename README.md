@@ -20,13 +20,13 @@
 | **The lakeside swing** | **The harbour tram** | **Shelter in the pines** |
 | ![An amber maple above the lake](samples/lakeside-maple-fine-glyphs/thumb.jpg) | ![A red tram crossing stone arches](samples/city-tram-fine-glyphs/thumb.jpg) | ![A cabin in a snowy forest](samples/forest-cabin-fine-glyphs/thumb.jpg) |
 
-Scroll over the pinned landscape to browse the moving carousel. Select a scene to fill the page, or keep scrolling to its prompt editor. Try **“Add soft snowfall”** or **“Redraw this with binary glyphs.”** Each edit produces a new preview and its own downloadable assets.
+Scroll over the pinned landscape to browse the scene galleries. Select a scene to fill the page, or keep scrolling to its prompt editor. Try **“Add soft snowfall”** or **“Redraw this with binary glyphs.”** Each edit produces a new preview and its own downloadable assets.
 
 ### How the characters move
 
 The local renderer samples a painting onto a **480 × 270 character grid**. The aurora is synthesized from bands of upright and diagonal glyphs. As the crest travels, it writes characters into new cells and clears the old ones. Water, rain and snow follow separate paths, clipped to the relevant parts of the landscape. FFmpeg encodes the result at **2400 × 1350**, with the same silent loop used for preview and export.
 
-The studio has keyboard navigation, separate animation and carousel controls, reduced-motion support, and an optional original piano soundtrack.
+The studio has keyboard navigation, an animation pause control, reduced-motion support, and an optional original piano soundtrack.
 
 ## Run the studio
 

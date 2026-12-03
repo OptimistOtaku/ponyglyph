@@ -118,7 +118,6 @@ function showScene(scene) {
   for (const example of [...cards.children, ...darkCards.children]) {
     example.setAttribute("aria-pressed", String(scene.id === example.dataset.scene));
   }
-  syncClips();
   syncPhone(scene);
 }
 
@@ -135,43 +134,24 @@ function selectExample(scene) {
   if (form.getAttribute("aria-busy") !== "true") showStatus(status, "");
 }
 
-function makeCard(scene, repeated = false, chapter = false) {
+function makeCard(scene) {
   const card = node("button", "example");
   card.type = "button";
-  if (repeated) {
-    card.tabIndex = -1;
-    card.setAttribute("aria-hidden", "true");
-    card.addEventListener("mousedown", event => event.preventDefault());
-  }
   card.dataset.scene = scene.id;
   card.setAttribute("aria-label", scene.title);
   card.setAttribute("aria-pressed", "false");
-  card.style.setProperty("--crop", scene.crop + "%");
-  const poster = node(chapter ? "img" : "video");
-  if (chapter) {
-    poster.src = asset(scene, "thumb.jpg");
-    poster.alt = "";
-    poster.loading = "lazy";
-  } else {
-    poster.poster = asset(scene, "thumb.jpg");
-    poster.dataset.src = asset(scene, "preview.mp4");
-    poster.preload = "none";
-    poster.muted = poster.loop = poster.playsInline = true;
-    poster.setAttribute("aria-hidden", "true");
-    clipObserver.observe(poster);
-  }
+
+  const poster = node("img");
+  poster.src = asset(scene, "thumb.jpg");
+  poster.alt = "";
+  poster.loading = "lazy";
+  poster.width = 640;
+  poster.height = 360;
+
   const content = node("span", "example-copy");
-  content.append(node("span", "example-name", scene.title), node("span", "example-description", scene.description));
+  content.append(node("span", "example-name", scene.title));
   card.append(poster, content);
-  card.addEventListener("click", () => {
-    selectExample(scene);
-    if (chapter) {
-      const heading = find("scene-label");
-      heading.tabIndex = -1;
-      heading.focus({preventScroll: true});
-      find("exhibit").scrollIntoView({behavior: motion.matches ? "instant" : "smooth"});
-    }
-  });
+  card.addEventListener("click", () => selectExample(scene));
   return card;
 }
 
@@ -191,121 +171,15 @@ find("customize").addEventListener("click", () => {
   find("compose").scrollIntoView({behavior: motion.matches ? "instant" : "smooth"});
 });
 
-const railToggle = find("rail-toggle");
-let railPaused = motion.matches;
-const visibleClips = new Set();
-let playingClip = null;
-function syncClips() {
-  const selected = cards.querySelector('[aria-pressed="true"] video');
-  const next = !railPaused && !document.hidden
-    ? (visibleClips.has(selected) ? selected : visibleClips.values().next().value)
-    : null;
-  if (next !== playingClip) {
-    playingClip?.pause();
-    playingClip = next;
-    if (next) {
-      if (!next.hasAttribute("src")) next.src = next.dataset.src;
-      next.play().catch(() => {});
-    }
-  }
-  railToggle.setAttribute("aria-label", railPaused ? "Play carousel" : "Pause carousel");
-  railToggle.querySelector("use").setAttribute("href", railPaused ? "#i-play" : "#i-pause");
+for (const link of document.querySelectorAll(".collection-preview")) {
+  link.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    find("scene-label").focus({preventScroll: true});
+    find("exhibit").scrollIntoView({behavior: motion.matches ? "instant" : "smooth"});
+  });
 }
-
-const clipObserver = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (entry.intersectionRatio >= .65) visibleClips.add(entry.target);
-    else visibleClips.delete(entry.target);
-  }
-  syncClips();
-}, {threshold:[0,.65]});
-
-const railPrev = find("rail-prev");
-const railNext = find("rail-next");
-const rail = find("examples");
-const railSpeed = 29;
-let loopWidth = 0;
-let railSceneCount = 0;
-let railVisible = false;
-let railHovered = false;
-let railHeld = false;
-let manualUntil = 0;
-let lastFrame = 0;
-let remainder = 0;
-let animationFrame = 0;
-
-function moveRail(now) {
-  animationFrame = 0;
-  if (!railVisible || railPaused || document.hidden || !loopWidth) return;
-  const elapsed = lastFrame ? Math.min(now - lastFrame, 40) : 0;
-  lastFrame = now;
-  if (!railHovered && !railHeld && !cards.matches(":focus-within") && now >= manualUntil) {
-    remainder += railSpeed * elapsed / 1000;
-    const distance = Math.floor(remainder);
-    remainder -= distance;
-    if (distance) cards.scrollLeft = (cards.scrollLeft + distance) % loopWidth;
-  }
-  animationFrame = requestAnimationFrame(moveRail);
-}
-function syncRailMotion() {
-  cancelAnimationFrame(animationFrame);
-  lastFrame = 0;
-  animationFrame = railVisible && !railPaused && !document.hidden && loopWidth
-    ? requestAnimationFrame(moveRail)
-    : 0;
-}
-
-new ResizeObserver(() => {
-  const first = cards.firstElementChild;
-  const repeat = cards.children[railSceneCount];
-  loopWidth = first && repeat ? repeat.getBoundingClientRect().left - first.getBoundingClientRect().left : 0;
-  syncRailMotion();
-}).observe(cards);
-
-new IntersectionObserver(([entry]) => {
-  railVisible = entry.isIntersecting;
-  syncRailMotion();
-}).observe(cards);
-
-function deferRail() {
-  manualUntil = performance.now() + 950;
-}
-function scrollRail(direction) {
-  if (!loopWidth) return;
-  deferRail();
-  const step = loopWidth / railSceneCount;
-  let left = cards.scrollLeft;
-  // The repeated cards make either reset visually identical.
-  if (direction < 0 && left < step) left += loopWidth;
-  if (direction > 0 && left >= loopWidth) left -= loopWidth;
-  cards.scrollLeft = left;
-  cards.scrollBy({left: direction * step, behavior: motion.matches ? "instant" : "smooth"});
-}
-railPrev.addEventListener("click", () => scrollRail(-1));
-railNext.addEventListener("click", () => scrollRail(1));
-rail.addEventListener("pointerenter", event => { railHovered = event.pointerType !== "touch"; });
-rail.addEventListener("pointerleave", () => { railHovered = false; });
-cards.addEventListener("pointerdown", () => { railHeld = true; });
-function releaseRail() {
-  if (!railHeld) return;
-  railHeld = false;
-  deferRail();
-}
-window.addEventListener("pointerup", releaseRail);
-window.addEventListener("pointercancel", releaseRail);
-cards.addEventListener("wheel", deferRail, {passive: true});
-
-function setRailPaused(paused) {
-  railPaused = paused;
-  syncClips();
-  syncRailMotion();
-}
-railToggle.addEventListener("click", () => setRailPaused(!railPaused));
-motion.addEventListener("change", () => setRailPaused(motion.matches));
-document.addEventListener("visibilitychange", () => {
-  syncClips();
-  syncRailMotion();
-});
 
 const score = find("score");
 score.volume = .38;
@@ -317,7 +191,9 @@ function syncSoundtrack(scene) {
   if (resume) score.play().catch(syncMusic);
 }
 function syncMusic() {
-  find("music-label").textContent = score.paused ? "Sound off" : "Sound on";
+  const label = score.paused ? "Sound off" : "Sound on";
+  find("music-label").textContent = label;
+  find("music").setAttribute("aria-label", label);
   find("music").setAttribute("aria-pressed", String(!score.paused));
 }
 find("music").addEventListener("click", async () => {
@@ -328,14 +204,6 @@ find("music").addEventListener("click", async () => {
 });
 score.addEventListener("playing", syncMusic);
 score.addEventListener("pause", syncMusic);
-cards.addEventListener("keydown", (event) => {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  event.preventDefault();
-  const card = event.target.closest(".example");
-  const next = event.key === "ArrowLeft" ? card?.previousElementSibling : card?.nextElementSibling;
-  if (next && next.tabIndex !== -1) next.focus();
-});
-
 let checkoutSession = new URLSearchParams(location.search).get("checkout")
   || sessionStorage.getItem("ponyglyph-checkout");
 function syncRenderMode() {
@@ -703,9 +571,8 @@ dialog.querySelectorAll("[data-tab]").forEach((button) => {
 try {
   ({ scenes, ...settings } = await api("/api/scenes"));
   const landscapeScenes = scenes.filter(scene => scene.collection !== "dark");
-  railSceneCount = landscapeScenes.length;
-  cards.replaceChildren(...landscapeScenes.map(scene => makeCard(scene)), ...landscapeScenes.map(scene => makeCard(scene, true)));
-  darkCards.replaceChildren(...scenes.filter(scene => scene.collection === "dark").map(scene => makeCard(scene, false, true)));
+  cards.replaceChildren(...landscapeScenes.map(makeCard));
+  darkCards.replaceChildren(...scenes.filter(scene => scene.collection === "dark").map(makeCard));
   showScene(scenes[0]);
   setBase(scenes[0]);
   if (checkoutSession) {
