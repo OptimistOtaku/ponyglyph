@@ -199,7 +199,18 @@ class DeliveryTest(unittest.TestCase):
             self.assertIn(b'id="quick-download" href="' + base + b'background.zip"', page)
             self.assertIn(b"Send to Agent", page)
             self.assertNotIn(b"Copy embed", page)
+            self.assertIn(b'<canvas id="arrival-static" hidden></canvas>', page)
+            self.assertIn(b'aria-label="Background music" aria-pressed="false"', page)
             self.assertRegex(page, rb'<video id="video"[^>]*preload="none"></video>')
+
+    def test_soundtrack_configuration_accepts_audio_urls(self):
+        key = "PONYGLYPH_SOUNDTRACK_URL"
+        for url, expected in [("/dark-fantasy.mp3", "/dark-fantasy.mp3"),
+                              ("https://example.test/score.mp3", "https://example.test/score.mp3"),
+                              ("//example.test/score.mp3", ""),
+                              ("javascript:alert(1)", "")]:
+            with patch.dict(os.environ, {key: url}):
+                self.assertEqual(json.loads(self.request("/api/scenes")[2])["soundtrackUrl"], expected)
 
     def test_customization_private_download_share_and_immutable_revision(self):
         prompt = "Deep blue night and purple mist. Keep the headline on the right."

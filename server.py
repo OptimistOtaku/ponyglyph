@@ -86,10 +86,13 @@ def client_scene(scene, key=""):
 
 
 def studio_catalog():
+    soundtrack = studio_setting("SOUNDTRACK_URL").strip()
+    if "\\" in soundtrack or not re.fullmatch(r"(?:https://[^/\s]+/|/(?!/))[^\s]+", soundtrack):
+        soundtrack = ""
     return {
         "scenes": [client_scene({**scene, "id": slug, "public": True}) for slug, scene in FEATURED_SCENES.items()],
         "generation": bool(KEY and checkout_link()), "checkoutUrl": checkout_link() if KEY else "",
-        "publicOrigin": ORIGIN, "cursor": CURSOR,
+        "publicOrigin": ORIGIN, "cursor": CURSOR, "soundtrackUrl": soundtrack,
     }
 
 

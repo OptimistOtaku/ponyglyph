@@ -70,6 +70,10 @@ To use [PostHog](https://posthog.com/docs/getting-started/install), set `PONYGLY
 
 [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) remains available through `PONYGLYPH_CLOUDFLARE_ANALYTICS_TOKEN` when PostHog is unset.
 
+## Soundtrack
+
+Set `PONYGLYPH_SOUNDTRACK_URL` to a direct HTTPS audio URL you have permission to use. The studio loops that track across all scenes and attempts to start sound on arrival. When the browser blocks autoplay, visitors can start it from the speaker button. Turning sound off is remembered in that browser. Without a configured URL, the original scene scores remain available from the speaker button.
+
 ## Hosting and verification
 
 Run a single Python server behind HTTPS with persistent storage. A Dockerfile is included.

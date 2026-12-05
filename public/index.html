@@ -15,6 +15,7 @@
  <a class="skip-link" href="#main">Skip to content</a>
  <div class="scene" id="scene" aria-hidden="true" data-active="{{scene-id}}">
   <img id="poster" src="{{scene-assets}}hero.webp" alt="" fetchpriority="high">
+  <canvas id="arrival-static" hidden></canvas>
   <video id="video" muted loop playsinline preload="none"></video>
  </div>
 
@@ -24,8 +25,8 @@
   <div class="tools" aria-label="Playback controls">
    <a class="browse" href="#examples">Browse scenes</a>
    <a class="browse" href="#dark-fantasy">Dark Fantasy</a>
-   <button id="music" type="button" aria-label="Sound off" aria-pressed="false" title="Play or mute the original soundtrack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg> <span id="music-label">Sound off</span></button>
    <button id="play" type="button" aria-label="Play animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg></button>
+   <button id="music" type="button" aria-label="Background music" aria-pressed="false" title="Play background music"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/><path class="sound-slash" d="M4 3l16 18"/></svg></button>
   </div>
  </header>
  <audio id="score" src="/{{scene-score}}.mp3" loop preload="none"></audio>

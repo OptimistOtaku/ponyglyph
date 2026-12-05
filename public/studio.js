@@ -57,6 +57,57 @@ function asset(scene, name) {
   return scene.assets + name + (scene.key ? "?key=" + encodeURIComponent(scene.key) : "");
 }
 
+async function revealOpeningStill(poster) {
+  if (motion.matches) return;
+  const source = poster.src;
+  try {
+    await poster.decode();
+  } catch {
+    return;
+  }
+  if (motion.matches || source !== poster.src || document.hidden) return;
+
+  const canvas = find("arrival-static");
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const { clientWidth: width, clientHeight: height } = find("scene");
+  const cell = Math.max(10, Math.ceil(Math.sqrt(width * height / 4800)));
+  canvas.width = width;
+  canvas.height = height;
+  context.font = `${cell}px monospace`;
+  context.textBaseline = "top";
+  const ink = document.body.classList.contains("dark-scene") ? "#e9b8a2" : "#c9eee5";
+  const glyphs = " .:;+=~*01%#";
+  const start = performance.now();
+  let previousFrame = -1;
+  function draw(time) {
+    const progress = Math.max(0, (time - start) / 450);
+    if (progress >= 1 || motion.matches || source !== poster.src || document.hidden) {
+      canvas.hidden = true;
+      return;
+    }
+    const frame = Math.floor(progress * 7);
+    if (frame !== previousFrame) {
+      previousFrame = frame;
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = "#101619";
+      context.globalAlpha = .43;
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = ink;
+      context.globalAlpha = .4;
+      for (let y = 0; y < height; y += cell) {
+        for (let x = 0; x < width; x += cell) {
+          if (Math.random() < .38) context.fillText(glyphs[Math.floor(Math.random() * glyphs.length)], x, y);
+        }
+      }
+    }
+    canvas.style.opacity = (1 - progress) ** 2;
+    canvas.hidden = false;
+    requestAnimationFrame(draw);
+  }
+  draw(start);
+}
+
 function playControl(video, button) {
   let visible = false;
   let intent = false;
@@ -201,28 +252,43 @@ for (const link of document.querySelectorAll(".collection-preview")) {
 }
 
 const score = find("score");
+const musicButton = find("music");
+const muteKey = "ponyglyph.music-off";
 score.volume = .38;
 function syncSoundtrack(scene) {
-  const track = scene.collection === "dark" ? "/dark-fantasy.mp3" : "/meadow.mp3";
+  const track = settings.soundtrackUrl || (scene.collection === "dark" ? "/dark-fantasy.mp3" : "/meadow.mp3");
   if (score.getAttribute("src") === track) return;
   const resume = !score.paused;
   score.src = track;
   if (resume) score.play().catch(syncMusic);
 }
 function syncMusic() {
-  const label = score.paused ? "Sound off" : "Sound on";
-  find("music-label").textContent = label;
-  find("music").setAttribute("aria-label", label);
-  find("music").setAttribute("aria-pressed", String(!score.paused));
+  musicButton.title = score.paused ? "Play background music" : "Turn off background music";
+  musicButton.setAttribute("aria-pressed", String(!score.paused));
 }
-find("music").addEventListener("click", async () => {
+function musicIsOff() {
+  try {
+    return localStorage.getItem(muteKey) === "1";
+  } catch {
+    return false;
+  }
+}
+musicButton.addEventListener("click", () => {
+  try {
+    localStorage.setItem(muteKey, score.paused ? "0" : "1");
+  } catch {
+    // Sound controls also work with browser storage disabled.
+  }
   if (score.paused) {
-    try { await score.play(); }
-    catch { find("music-label").textContent = "Retry sound"; }
-  } else { score.pause(); }
+    score.play().catch(syncMusic);
+  } else {
+    score.pause();
+  }
 });
+score.addEventListener("play", syncMusic);
 score.addEventListener("playing", syncMusic);
 score.addEventListener("pause", syncMusic);
+score.addEventListener("error", syncMusic);
 let checkoutSession = new URLSearchParams(location.search).get("checkout")
   || sessionStorage.getItem("ponyglyph-checkout");
 function syncRenderMode() {
@@ -608,4 +674,6 @@ if (checkoutSession) {
   }
 }
 syncRenderMode();
+revealOpeningStill(find("poster"));
+if (settings.soundtrackUrl && !musicIsOff()) score.play().catch(syncMusic);
 
