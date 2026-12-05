@@ -205,12 +205,16 @@ class DeliveryTest(unittest.TestCase):
 
     def test_soundtrack_configuration_accepts_audio_urls(self):
         key = "PONYGLYPH_SOUNDTRACK_URL"
-        for url, expected in [("/dark-fantasy.mp3", "/dark-fantasy.mp3"),
+        for url, expected in [("/soundtrack.m4a", "/soundtrack.m4a"),
                               ("https://example.test/score.mp3", "https://example.test/score.mp3"),
                               ("//example.test/score.mp3", ""),
                               ("javascript:alert(1)", "")]:
             with patch.dict(os.environ, {key: url}):
                 self.assertEqual(json.loads(self.request("/api/scenes")[2])["soundtrackUrl"], expected)
+        status, headers, body = self.request("/soundtrack.m4a", headers={"Range": "bytes=0-31"})
+        self.assertEqual(status, 206)
+        self.assertEqual(headers["Content-Type"], "audio/mp4")
+        self.assertEqual(body[4:8], b"ftyp")
 
     def test_customization_private_download_share_and_immutable_revision(self):
         prompt = "Deep blue night and purple mist. Keep the headline on the right."
