@@ -66,7 +66,9 @@ Edits are private until you create a share link. Anyone with that link can acces
 
 ## Visit analytics
 
-Add your public studio hostname to [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/). In Render, set `PONYGLYPH_CLOUDFLARE_ANALYTICS_TOKEN` to the public beacon token shown in the installation snippet. The browser sends page-view telemetry to Cloudflare directly. The beacon runs only on the studio homepage and is omitted on checkout return pages. Metrics begin after setup and do not backfill previous traffic.
+To use [PostHog](https://posthog.com/docs/getting-started/install), set `PONYGLYPH_POSTHOG_PROJECT_TOKEN` to the public project token (starting with `phc_`) and `PONYGLYPH_POSTHOG_REGION` to `us` (default) or `eu` in Render. The homepage reports one anonymous `$pageview` directly from the browser. PostHog can count total pageviews and unique anonymous browser IDs. The integration uses local storage for that ID and excludes URLs' query strings and fragments. Checkout pages, shared backgrounds, embeds, and API requests are excluded. Metrics begin after setup.
+
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) remains available through `PONYGLYPH_CLOUDFLARE_ANALYTICS_TOKEN` when PostHog is unset.
 
 ## Hosting and verification
 

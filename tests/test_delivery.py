@@ -136,6 +136,24 @@ class DeliveryTest(unittest.TestCase):
         with patch.dict(os.environ, {config: 'invalid"><script>'}):
             self.assertNotIn(beacon, self.request("/")[2])
 
+    def test_posthog_only_tracks_homepage_without_checkout(self):
+        settings = {
+            "PONYGLYPH_POSTHOG_PROJECT_TOKEN": "phc_" + "Z" * 32,
+            "PONYGLYPH_POSTHOG_REGION": "eu",
+            "PONYGLYPH_CLOUDFLARE_ANALYTICS_TOKEN": "a" * 32,
+        }
+        with patch.dict(os.environ, settings):
+            home = self.request("/")[2]
+            self.assertIn(b'src="/posthog.js"', home)
+            self.assertIn(b'data-region="eu"', home)
+            self.assertNotIn(b"cloudflareinsights.com", home)
+            for path in ("/?checkout=test", "/?checkout=", "/api/scenes", "/s/eclipse-abbey/embed"):
+                self.assertNotIn(b"/posthog.js", self.request(path)[2], path)
+            self.assertEqual(self.request("/posthog.js")[0], 200)
+        settings["PONYGLYPH_POSTHOG_PROJECT_TOKEN"] = 'phc_invalid"><script>'
+        with patch.dict(os.environ, settings):
+            self.assertNotIn(b"/posthog.js", self.request("/")[2])
+
     def test_all_homepage_examples_use_identical_media_for_export(self):
         home = self.request("/")[2]
         self.assertIn(b'https://github.com/sponsors/OptimistOtaku', home)

@@ -31,6 +31,7 @@ ASSETS = {"loop.mp4": "video/mp4", "poster.jpg": "image/jpeg", "background.zip":
 STATIC = {
     "/styles.css": ("styles.css", "text/css"),
     "/studio.js": ("studio.js", "text/javascript"), "/player.js": ("player.js", "text/javascript"),
+    "/posthog.js": ("posthog.js", "text/javascript"),
     "/dark-fantasy.mp3": ("dark-fantasy.mp3", "audio/mpeg"),
     "/meadow.mp3": ("meadow.mp3", "audio/mpeg"),
     "/player.css": ("player.css", "text/css"),
@@ -40,6 +41,21 @@ JOBS = {}
 JOBS_LOCK = Lock()
 CLIENT_JOBS = {}
 WORKERS = ThreadPoolExecutor(max_workers=1 if os.getenv("RENDER") == "true" else 2)
+
+
+def analytics_script():
+    project_token = studio_setting("POSTHOG_PROJECT_TOKEN").strip()
+    region = studio_setting("POSTHOG_REGION", "us").strip().lower()
+    if region in {"us", "eu"} and re.fullmatch(r"phc_[A-Za-z0-9]{12,128}", project_token):
+        return (f'<script defer src="/posthog.js" data-token="{project_token}" '
+                f'data-region="{region}"></script>')
+
+    token = studio_setting("CLOUDFLARE_ANALYTICS_TOKEN").strip()
+    if re.fullmatch(r"[0-9a-fA-F]{32}", token):
+        configuration = escape(json.dumps({"token": token}), quote=True)
+        return ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+                f'data-cf-beacon="{configuration}"></script>')
+    return ""
 
 
 def matches_key(expected, supplied):
@@ -267,13 +283,8 @@ class Handler(BaseHTTPRequestHandler):
         key = query.get("key", [""])[0]
         if path == "/":
             page = (PUBLIC / "index.html").read_text(encoding="utf-8")
-            token = studio_setting("CLOUDFLARE_ANALYTICS_TOKEN").strip()
-            beacon = ""
             # Pages containing a checkout receipt must never send analytics.
-            if "checkout" not in query and re.fullmatch(r"[0-9a-fA-F]{32}", token):
-                configuration = escape(json.dumps({"token": token}), quote=True)
-                beacon = ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
-                          f'data-cf-beacon="{configuration}"></script>')
+            beacon = "" if "checkout" in parse_qs(url.query, keep_blank_values=True) else analytics_script()
             return self.content(page.replace("<!-- web-analytics -->", beacon))
         if path in STATIC:
             filename, mime = STATIC[path]
