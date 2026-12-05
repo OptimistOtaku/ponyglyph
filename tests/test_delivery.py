@@ -216,6 +216,15 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual(headers["Content-Type"], "audio/mp4")
         self.assertEqual(body[4:8], b"ftyp")
 
+    def test_opening_soundtrack_follows_the_collection(self):
+        with patch.dict(os.environ, {"PONYGLYPH_SOUNDTRACK_URL": "/soundtrack.m4a"}):
+            scenes = server.studio_catalog()["scenes"]
+            for collection, expected in [("dark", "/soundtrack.m4a"), (None, "/meadow.mp3")]:
+                scene = next(scene for scene in scenes if scene.get("collection") == collection)
+                with patch.object(server.secrets, "choice", return_value=scene):
+                    page = self.request("/")[2]
+                self.assertIn(f'<audio id="score" src="{expected}" loop'.encode(), page)
+
     def test_customization_private_download_share_and_immutable_revision(self):
         prompt = "Deep blue night and purple mist. Keep the headline on the right."
         scene = self.create(prompt, base="lakeside")

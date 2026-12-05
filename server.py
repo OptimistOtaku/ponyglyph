@@ -318,6 +318,7 @@ class Handler(BaseHTTPRequestHandler):
             # Pages containing a checkout receipt must never send analytics.
             beacon = "" if "checkout" in parse_qs(url.query, keep_blank_values=True) else analytics_script()
             dark_scene = opening.get("collection") == "dark"
+            score = (catalog["soundtrackUrl"] or "/dark-fantasy.mp3") if dark_scene else "/meadow.mp3"
             extra = {"Set-Cookie": f"ponyglyph_scene={opening_id}; Path=/; Max-Age=604800; SameSite=Lax; HttpOnly"}
             return self.content(page.replace("<!-- landscape-cards -->", landscape)
                                 .replace("<!-- dark-cards -->", dark)
@@ -325,7 +326,7 @@ class Handler(BaseHTTPRequestHandler):
                                 .replace("{{scene-assets}}", opening["assets"])
                                 .replace("{{scene-crop}}", str(opening["crop"]))
                                 .replace("{{scene-class}}", "dark-scene" if dark_scene else "")
-                                .replace("{{scene-score}}", "dark-fantasy" if dark_scene else "meadow")
+                                .replace("{{scene-score}}", escape(score))
                                 .replace("{{scene-title}}", escape(opening["title"]))
                                 .replace("{{scene-description}}", escape(opening["description"]))
                                 .replace("<!-- scene-position -->", f"{scenes.index(opening) + 1} / {len(scenes)}")

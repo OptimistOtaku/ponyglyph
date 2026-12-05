@@ -72,7 +72,7 @@ To use [PostHog](https://posthog.com/docs/getting-started/install), set `PONYGLY
 
 ## Soundtrack
 
-Set `PONYGLYPH_SOUNDTRACK_URL` to a direct HTTPS audio URL you have permission to use. The studio loops that track across all scenes and attempts to start sound on arrival. When the browser blocks autoplay, visitors can start it from the speaker button. Turning sound off is remembered in that browser. Without a configured URL, the original scene scores remain available from the speaker button.
+Set `PONYGLYPH_SOUNDTRACK_URL` to a direct HTTPS audio URL you have permission to use for the Dark Fantasy collection. Each collection has its own looping soundtrack. Sound is on by default, and the studio attempts to start it on arrival. If autoplay is blocked, it retries on the first click, or visitors can use the speaker button. The speaker button remembers when a visitor turns sound off.
 
 ## Hosting and verification
 

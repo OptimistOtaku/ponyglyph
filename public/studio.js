@@ -254,13 +254,13 @@ for (const link of document.querySelectorAll(".collection-preview")) {
 const score = find("score");
 const musicButton = find("music");
 const muteKey = "ponyglyph.music-off";
+let musicEnabled = !musicIsOff();
 score.volume = .38;
 function syncSoundtrack(scene) {
-  const track = settings.soundtrackUrl || (scene.collection === "dark" ? "/dark-fantasy.mp3" : "/meadow.mp3");
-  if (score.getAttribute("src") === track) return;
-  const resume = !score.paused;
-  score.src = track;
-  if (resume) score.play().catch(syncMusic);
+  const track = scene.collection === "dark" ? settings.soundtrackUrl || "/dark-fantasy.mp3" : "/meadow.mp3";
+  const changed = score.getAttribute("src") !== track;
+  if (changed) score.src = track;
+  if (musicEnabled && (changed || score.paused)) playMusic();
 }
 function syncMusic() {
   musicButton.title = score.paused ? "Play background music" : "Turn off background music";
@@ -273,15 +273,28 @@ function musicIsOff() {
     return false;
   }
 }
+function retryMusic(event) {
+  if (musicEnabled && score.paused && !musicButton.contains(event.target)) playMusic();
+}
+function playMusic() {
+  score.play().catch(error => {
+    syncMusic();
+    if (musicEnabled && error.name === "NotAllowedError") {
+      document.addEventListener("click", retryMusic, {once:true});
+    }
+  });
+}
 musicButton.addEventListener("click", () => {
+  musicEnabled = score.paused;
   try {
-    localStorage.setItem(muteKey, score.paused ? "0" : "1");
+    localStorage.setItem(muteKey, musicEnabled ? "0" : "1");
   } catch {
     // Sound controls also work with browser storage disabled.
   }
-  if (score.paused) {
-    score.play().catch(syncMusic);
+  if (musicEnabled) {
+    playMusic();
   } else {
+    document.removeEventListener("click", retryMusic);
     score.pause();
   }
 });
@@ -675,5 +688,4 @@ if (checkoutSession) {
 }
 syncRenderMode();
 revealOpeningStill(find("poster"));
-if (settings.soundtrackUrl && !musicIsOff()) score.play().catch(syncMusic);
 
