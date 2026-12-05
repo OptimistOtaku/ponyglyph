@@ -6,7 +6,7 @@
  <meta name="theme-color" content="#121014">
  <meta name="description" content="Create animated ASCII backgrounds, preview them at full size, and add them to your website.">
  <title>Ponyglyph — ASCII background studio</title>
- <link rel="preload" href="/asset/aurora-fjord-glyphs/poster.jpg" as="image">
+ <link rel="preload" href="/asset/aurora-fjord-glyphs/hero.webp" as="image" fetchpriority="high">
  <link rel="stylesheet" href="/styles.css">
  <script type="module" src="/studio.js"></script>
 </head>
@@ -14,7 +14,7 @@
  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol viewBox="0 0 24 24" id="i-copy"><path d="M8 8h12v13H8z M16 8V3H3v13h5"/></symbol><symbol viewBox="0 0 24 24" id="i-edit"><path d="m4 16 12-12 4 4-12 12-5 1z M13 7l4 4"/></symbol><symbol viewBox="0 0 24 24" id="i-left"><path d="m14 6-6 6 6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-right"><path d="m10 6 6 6-6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-sound"><path d="M4 9h4l5-4v14l-5-4H4z M16 9q3 3 0 6"/></symbol><symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14 M16 5v14"/></symbol><symbol viewBox="0 0 24 24" id="i-play"><path d="m7 4 12 8-12 8z"/></symbol><symbol viewBox="0 0 24 24" id="i-spark"><path d="m12 3 2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/></symbol><symbol viewBox="0 0 24 24" id="i-dots"><path d="M5 12h.1 M12 12h.1 M19 12h.1"/></symbol></svg>
  <a class="skip-link" href="#main">Skip to content</a>
  <div class="scene" id="scene" aria-hidden="true">
-  <img id="poster" src="/asset/aurora-fjord-glyphs/poster.jpg" alt="">
+  <img id="poster" src="/asset/aurora-fjord-glyphs/hero.webp" alt="" fetchpriority="high">
   <video id="video" muted loop playsinline preload="none"></video>
  </div>
 
@@ -25,7 +25,7 @@
    <a class="browse" href="#examples">Browse scenes</a>
    <a class="browse" href="#dark-fantasy">Dark Fantasy</a>
    <button id="music" type="button" aria-label="Sound off" aria-pressed="false" title="Play or mute the original soundtrack"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg> <span id="music-label">Sound off</span></button>
-   <button id="play" type="button" aria-label="Pause animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg></button>
+   <button id="play" type="button" aria-label="Play animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg></button>
   </div>
  </header>
  <audio id="score" src="/meadow.mp3" loop preload="none"></audio>
@@ -44,7 +44,7 @@
   </section>
   <nav class="pager" aria-label="Preview scenes">
    <button id="previous" type="button" aria-label="Previous scene"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button>
-   <span id="position" aria-hidden="true"></span>
+   <span id="position" aria-hidden="true"><!-- scene-position --></span>
    <button id="next" type="button" aria-label="Next scene"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
   </nav>
  </main>
@@ -54,14 +54,14 @@
    <h2 id="library-title">Scene collection</h2>
    <a class="collection-preview" href="#exhibit">View full screen <span aria-hidden="true">↑</span></a>
   </header>
-  <div class="cards" id="cards" aria-label="Choose a live background"></div>
+  <div class="cards" id="cards" aria-label="Choose a live background"><!-- landscape-cards --></div>
  </section>
  <section id="dark-fantasy" class="collection dark-fantasy" aria-labelledby="dark-title">
   <header>
    <div><h2 id="dark-title">Dark Fantasy</h2><p>Eclipsed ruins, drowned shrines, and the things that haunt them.</p></div>
    <a class="collection-preview" href="#exhibit">View full screen <span aria-hidden="true">↑</span></a>
   </header>
-  <div id="dark-cards" class="dark-cards" aria-label="Dark Fantasy scenes"></div>
+  <div id="dark-cards" class="dark-cards" aria-label="Dark Fantasy scenes"><!-- dark-cards --></div>
  </section>
  <section id="compose" class="compose" aria-labelledby="editor-title"><div class="composer">
 
@@ -128,6 +128,7 @@
   <div id="delivery-content"></div>
   <p class="dialog-status" id="dialog-status" role="status"></p>
  </dialog>
+ <!-- studio-data -->
  <!-- web-analytics -->
 </body>
 </html>

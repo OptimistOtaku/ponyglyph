@@ -12,7 +12,8 @@ const cards = find("cards");
 const darkCards = find("dark-cards");
 const renderMode = find("render-mode");
 const published = new Map();
-let scenes = [];
+const { scenes, ...settings } = JSON.parse(find("studio-data").textContent);
+const examples = [...cards.children, ...darkCards.children];
 let current;
 let base;
 let exporting;
@@ -20,7 +21,6 @@ let tab = "agent";
 let revision = 0;
 let deliveryRevision = 0;
 let pendingCopy = null;
-let settings = {};
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -60,12 +60,13 @@ function asset(scene, name) {
 function playControl(video, button) {
   let visible = false;
   let intent = null;
+  let frame;
   const update = () => {
     button.setAttribute("aria-label", video.paused ? "Play animation" : "Pause animation");
     button.querySelector("use").setAttribute("href", video.paused ? "#i-play" : "#i-pause");
   };
   const sync = () => {
-    if (visible && !document.hidden && (intent ?? !motion.matches)) {
+    if (video.hasAttribute("src") && visible && !document.hidden && (intent ?? !motion.matches)) {
       video.play().catch(update);
     } else {
       video.pause();
@@ -81,10 +82,22 @@ function playControl(video, button) {
   motion.addEventListener("change", () => { intent = null; sync(); });
   button.addEventListener("click", () => { intent = video.paused; sync(); });
   video.addEventListener("loadeddata", sync);
-  video.addEventListener("playing", () => { video.classList.add("ready"); update(); });
+  video.addEventListener("playing", () => {
+    const reveal = () => { video.classList.add("ready"); update(); };
+    if (video.requestVideoFrameCallback && !video.classList.contains("ready")) {
+      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+      frame = video.requestVideoFrameCallback(() => { frame = undefined; reveal(); });
+    } else {
+      reveal();
+    }
+  });
   video.addEventListener("pause", update);
   video.addEventListener("error", () => { video.classList.remove("ready"); update(); });
   return (url) => {
+    if (frame !== undefined) {
+      video.cancelVideoFrameCallback(frame);
+      frame = undefined;
+    }
     video.classList.remove("ready");
     video.src = url;
     sync();
@@ -103,9 +116,12 @@ function showScene(scene) {
   find("scene-label").textContent = scene.title;
   find("scene-description").textContent = scene.description || "Your custom ASCII landscape.";
   document.body.classList.toggle("copy-right", scene.crop < 50);
+  document.body.classList.toggle("dark-scene", scene.collection === "dark");
   document.body.style.setProperty("--crop", scene.crop + "%");
   find("scene").dataset.active = scene.id;
-  find("poster").src = asset(scene, "poster.jpg");
+  const poster = find("poster");
+  const still = asset(scene, position < 0 ? "poster.jpg" : "hero.webp");
+  if (poster.getAttribute("src") !== still) poster.src = still;
   previewVideo(asset(scene, "loop.mp4"));
   find("sample-kicker").textContent = scene.kicker;
   const heading = find("sample-heading");
@@ -115,7 +131,7 @@ function showScene(scene) {
     heading.append(document.createTextNode(line));
   });
   syncSoundtrack(scene);
-  for (const example of [...cards.children, ...darkCards.children]) {
+  for (const example of examples) {
     example.setAttribute("aria-pressed", String(scene.id === example.dataset.scene));
   }
   syncPhone(scene);
@@ -134,23 +150,10 @@ function selectExample(scene) {
   if (form.getAttribute("aria-busy") !== "true") showStatus(status, "");
 }
 
-function makeCard(scene) {
-  const card = node("button", "example");
-  card.type = "button";
-  card.dataset.scene = scene.id;
-  card.setAttribute("aria-label", scene.title);
-  card.setAttribute("aria-pressed", "false");
-
-  const poster = node("img");
-  poster.src = asset(scene, "thumb.jpg");
-  poster.alt = "";
-  poster.loading = "lazy";
-  poster.width = 640;
-  poster.height = 360;
-
-  card.append(poster);
-  card.addEventListener("click", () => selectExample(scene));
-  return card;
+const scenesById = new Map(scenes.map(scene => [scene.id, scene]));
+const firstDarkScene = scenes.find(scene => scene.collection === "dark");
+for (const example of examples) {
+  example.addEventListener("click", () => selectExample(scenesById.get(example.dataset.scene)));
 }
 
 function moveExample(direction) {
@@ -163,6 +166,13 @@ function moveExample(direction) {
 
 find("previous").addEventListener("click", () => moveExample(-1));
 find("next").addEventListener("click", () => moveExample(1));
+
+document.querySelectorAll('a[href="#dark-fantasy"]').forEach(link => {
+  link.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (firstDarkScene && current?.collection !== "dark") selectExample(firstDarkScene);
+  });
+});
 
 find("customize").addEventListener("click", () => {
   promptField.focus({preventScroll:true});
@@ -566,14 +576,11 @@ dialog.querySelectorAll("[data-tab]").forEach((button) => {
   });
 });
 
-try {
-  ({ scenes, ...settings } = await api("/api/scenes"));
-  const landscapeScenes = scenes.filter(scene => scene.collection !== "dark");
-  cards.replaceChildren(...landscapeScenes.map(makeCard));
-  darkCards.replaceChildren(...scenes.filter(scene => scene.collection === "dark").map(makeCard));
-  showScene(scenes[0]);
-  setBase(scenes[0]);
-  if (checkoutSession) {
+const openingScene = (location.hash === "#dark-fantasy" && firstDarkScene) || scenes[0];
+showScene(openingScene);
+setBase(openingScene);
+if (checkoutSession) {
+  try {
     sessionStorage.setItem("ponyglyph-checkout", checkoutSession);
     history.replaceState(null, "", location.pathname + "#compose");
     const draft = JSON.parse(sessionStorage.getItem("ponyglyph-draft") || "null");
@@ -582,11 +589,10 @@ try {
     promptField.value = draft?.prompt || "";
     updateCounter();
     renderMode.value = "ai";
-    find("compose").scrollIntoView();
+    find("compose").scrollIntoView({behavior: "instant"});
+  } catch {
+    showStatus(status, "The saved checkout could not be restored. You can still browse and preview scenes.", true);
   }
-  syncRenderMode();
-} catch (error) {
-  find("scene-description").textContent = "The studio could not load. Refresh to try again.";
-  find("add-current").disabled = find("customize").disabled = true;
 }
+syncRenderMode();
 

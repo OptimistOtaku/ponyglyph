@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 from threading import Thread
 import time
@@ -163,9 +164,19 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual(soundtrack[0], 206)
         self.assertEqual(len(soundtrack[2]), 32)
         response = json.loads(self.request("/api/scenes")[2])
+        embedded = re.search(rb'<script type="application/json" id="studio-data">(.*?)</script>', home)[1]
+        self.assertEqual(json.loads(embedded), response)
+        self.assertIn(b'id="position" aria-hidden="true">1 / 10', home)
         self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs", "eclipse-abbey", "drowned-shrine", "ash-dragon", "moonfall-observatory"])
         for scene in response["scenes"]:
+            self.assertIn(f'data-scene="{scene["id"]}"'.encode(), home)
+            hero_status, hero_headers, hero = self.request(scene["assets"] + "hero.webp")
+            self.assertEqual(hero_status, 200)
+            self.assertEqual(hero_headers["Content-Type"], "image/webp")
             expected = self.compare_assets(scene["id"])
+            self.assertLess(len(hero), len(expected[1]) // 3)
+            with Image.open(io.BytesIO(hero)) as still:
+                self.assertEqual(still.size, (1440, 810))
             self.verify_public(scene["id"], expected)
             with Image.open(io.BytesIO(expected[1])) as poster:
                 self.assertEqual(poster.size, (2400, 1350))

@@ -85,6 +85,24 @@ def client_scene(scene, key=""):
     return result
 
 
+def studio_catalog():
+    return {
+        "scenes": [client_scene({**scene, "id": slug, "public": True}) for slug, scene in FEATURED_SCENES.items()],
+        "generation": bool(KEY and checkout_link()), "checkoutUrl": checkout_link() if KEY else "",
+        "publicOrigin": ORIGIN, "cursor": CURSOR,
+    }
+
+
+def gallery_cards(scenes, selected_id, dark=False):
+    return "".join(
+        f'<button class="example" type="button" data-scene="{escape(scene["id"])}" '
+        f'aria-label="{escape(scene["title"])}" aria-pressed="{str(scene["id"] == selected_id).lower()}">'
+        f'<img src="{escape(scene["assets"])}thumb.jpg" alt="" loading="lazy" '
+        'decoding="async" width="640" height="360"></button>'
+        for scene in scenes if (scene.get("collection") == "dark") == dark
+    )
+
+
 def update_job(job_id, **fields):
     with JOBS_LOCK:
         JOBS[job_id].update(fields)
@@ -283,19 +301,25 @@ class Handler(BaseHTTPRequestHandler):
         key = query.get("key", [""])[0]
         if path == "/":
             page = (PUBLIC / "index.html").read_text(encoding="utf-8")
+            catalog = studio_catalog()
+            data = json.dumps(catalog, separators=(",", ":")).replace("<", "\\u003c")
+            scenes = catalog["scenes"]
+            opening_id = scenes[0]["id"]
+            landscape = gallery_cards(scenes, opening_id)
+            dark = gallery_cards(scenes, opening_id, dark=True)
             # Pages containing a checkout receipt must never send analytics.
             beacon = "" if "checkout" in parse_qs(url.query, keep_blank_values=True) else analytics_script()
-            return self.content(page.replace("<!-- web-analytics -->", beacon))
+            return self.content(page.replace("<!-- landscape-cards -->", landscape)
+                                .replace("<!-- dark-cards -->", dark)
+                                .replace("<!-- scene-position -->", f"1 / {len(scenes)}")
+                                .replace("<!-- studio-data -->", f'<script type="application/json" id="studio-data">{data}</script>')
+                                .replace("<!-- web-analytics -->", beacon))
         if path in STATIC:
             filename, mime = STATIC[path]
             return self.file(PUBLIC / filename, mime if mime.startswith("audio/") else mime + "; charset=utf-8")
 
         if path == "/api/scenes":
-            return self.json({
-                "scenes": [client_scene({**scene, "id": slug, "public": True}) for slug, scene in FEATURED_SCENES.items()],
-                "generation": bool(KEY and checkout_link()), "checkoutUrl": checkout_link() if KEY else "",
-                "publicOrigin": ORIGIN, "cursor": CURSOR,
-            })
+            return self.json(studio_catalog())
         if path.startswith("/api/jobs/"):
             with JOBS_LOCK:
                 job = JOBS.get(path.rsplit("/", 1)[-1])
@@ -313,6 +337,8 @@ class Handler(BaseHTTPRequestHandler):
             if scene:
                 if route == "asset" and slug in BUILT_IN_SCENES and name == "thumb.jpg" and (folder / name).is_file():
                     return self.file(folder / name, "image/jpeg", True)
+                if route == "asset" and slug in FEATURED_SCENES and name == "hero.webp":
+                    return self.file(folder / name, "image/webp", True)
                 if route == "asset" and slug in FEATURED_SCENES and name == "preview.mp4":
                     return self.file(folder / name, "video/mp4", True)
                 if name in ASSETS:

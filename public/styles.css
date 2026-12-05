@@ -2,7 +2,6 @@
 :root{color-scheme:dark;--ink:#f8f4e9;--muted:#d0cbd0;--accent:#dfedcd;--line:#fff3de35;--mono:Consolas,"Courier New",monospace;--sans:"Aptos","Segoe UI",sans-serif;--glass:#1721209c}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth}
 body{margin:0;min-height:100dvh;display:flex;isolation:isolate;flex-direction:column;background:#19121e;color:var(--ink);font:16px var(--sans)}
 button,input,textarea{font:inherit}
 button,a{-webkit-tap-highlight-color:transparent}
@@ -17,11 +16,12 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .skip-link{position:fixed;top:12px;left:12px;z-index:5;padding:10px 14px;background:#f4efde;color:#18131d;transform:translateY(-180%)}
 .skip-link:focus{transform:translateY(0)}
 
-.scene{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#181120;overflow:hidden}
+.scene{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#16272a;overflow:hidden}
+.dark-scene .scene{background:#1e151c}
 .scene img,.scene video,.phone-scene img,.phone-scene video{
- position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--crop,68%) center
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--crop,65%) center
 }
-.scene video,.phone-scene video{opacity:0;transition:opacity .32s ease}
+.scene video,.phone-scene video{opacity:0;transition:opacity .28s ease}
 .scene video.ready,.phone-scene video.ready{opacity:1}
 .controls-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
 .controls h2{font-size:19px;line-height:1.16;letter-spacing:-.035em}
@@ -109,6 +109,8 @@ body.copy-right .phone-copy{text-align:right}
 #play{border:0}
 .gallery{gap:25px}
 .gallery::before{background:linear-gradient(0deg,#0c1919c7,#101b1bb0 40%,transparent)}
+.dark-scene .mast{background:linear-gradient(#211518a6,transparent)}
+.dark-scene .gallery::before{background:linear-gradient(0deg,#19101bcf,#1d1320a6 40%,transparent)}
 .caption h1{margin-bottom:9px}
 .hero-actions{align-items:center;gap:8px;flex-wrap:wrap}
 .hero-actions .button,.hero-actions .quiet{border:0}

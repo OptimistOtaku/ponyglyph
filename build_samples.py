@@ -27,6 +27,9 @@ for (slug, scene), source in zip(scenes.items(), args.sources, strict=True):
     (folder / "reference.jpg").write_bytes(artwork)
     encode_loop(still_loop(artwork, set(scene["localModes"])), folder)
     with Image.open(folder / "poster.jpg") as thumbnail:
+        hero = thumbnail.copy()
+        hero.thumbnail((1440, 810), Image.Resampling.LANCZOS)
+        hero.save(folder / "hero.webp", quality=82, method=6)
         thumbnail.thumbnail((640, 360), Image.Resampling.LANCZOS)
         thumbnail.save(folder / "thumb.jpg", quality=82, optimize=True)
     subprocess.run([ffmpeg(), "-loglevel", "error", "-i", str(folder / "loop.mp4"),
