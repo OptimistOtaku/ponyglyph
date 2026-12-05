@@ -304,16 +304,29 @@ class Handler(BaseHTTPRequestHandler):
             catalog = studio_catalog()
             data = json.dumps(catalog, separators=(",", ":")).replace("<", "\\u003c")
             scenes = catalog["scenes"]
-            opening_id = scenes[0]["id"]
+            last_scene = re.search(r"(?:^|;\s*)ponyglyph_scene=([a-z0-9-]+)(?:;|$)",
+                                   self.headers.get("Cookie", ""))
+            previous_id = last_scene[1] if last_scene else None
+            opening = secrets.choice([scene for scene in scenes if scene["id"] != previous_id] or scenes)
+            opening_id = opening["id"]
             landscape = gallery_cards(scenes, opening_id)
             dark = gallery_cards(scenes, opening_id, dark=True)
             # Pages containing a checkout receipt must never send analytics.
             beacon = "" if "checkout" in parse_qs(url.query, keep_blank_values=True) else analytics_script()
+            dark_scene = opening.get("collection") == "dark"
+            extra = {"Set-Cookie": f"ponyglyph_scene={opening_id}; Path=/; Max-Age=604800; SameSite=Lax; HttpOnly"}
             return self.content(page.replace("<!-- landscape-cards -->", landscape)
                                 .replace("<!-- dark-cards -->", dark)
-                                .replace("<!-- scene-position -->", f"1 / {len(scenes)}")
+                                .replace("{{scene-id}}", opening_id)
+                                .replace("{{scene-assets}}", opening["assets"])
+                                .replace("{{scene-crop}}", str(opening["crop"]))
+                                .replace("{{scene-class}}", "dark-scene" if dark_scene else "")
+                                .replace("{{scene-score}}", "dark-fantasy" if dark_scene else "meadow")
+                                .replace("{{scene-title}}", escape(opening["title"]))
+                                .replace("{{scene-description}}", escape(opening["description"]))
+                                .replace("<!-- scene-position -->", f"{scenes.index(opening) + 1} / {len(scenes)}")
                                 .replace("<!-- studio-data -->", f'<script type="application/json" id="studio-data">{data}</script>')
-                                .replace("<!-- web-analytics -->", beacon))
+                                .replace("<!-- web-analytics -->", beacon), extra=extra)
         if path in STATIC:
             filename, mime = STATIC[path]
             return self.file(PUBLIC / filename, mime if mime.startswith("audio/") else mime + "; charset=utf-8")

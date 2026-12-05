@@ -20,7 +20,7 @@ let exporting;
 let tab = "agent";
 let revision = 0;
 let deliveryRevision = 0;
-let pendingCopy = null;
+let pendingAgent = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -59,18 +59,19 @@ function asset(scene, name) {
 
 function playControl(video, button) {
   let visible = false;
-  let intent = null;
+  let intent = false;
+  let source;
   let frame;
   const update = () => {
     button.setAttribute("aria-label", video.paused ? "Play animation" : "Pause animation");
     button.querySelector("use").setAttribute("href", video.paused ? "#i-play" : "#i-pause");
   };
   const sync = () => {
-    if (video.hasAttribute("src") && visible && !document.hidden && (intent ?? !motion.matches)) {
+    if (source && intent && visible && !document.hidden) {
+      if (video.getAttribute("src") !== source) video.src = source;
       video.play().catch(update);
     } else {
       video.pause();
-      if (motion.matches && intent === null) video.classList.remove("ready");
     }
     update();
   };
@@ -79,8 +80,13 @@ function playControl(video, button) {
     sync();
   }, { threshold: .12 }).observe(video);
   document.addEventListener("visibilitychange", sync);
-  motion.addEventListener("change", () => { intent = null; sync(); });
-  button.addEventListener("click", () => { intent = video.paused; sync(); });
+  motion.addEventListener("change", () => {
+    if (!motion.matches) return;
+    intent = false;
+    video.classList.remove("ready");
+    sync();
+  });
+  button.addEventListener("click", () => { intent = !intent; sync(); });
   video.addEventListener("loadeddata", sync);
   video.addEventListener("playing", () => {
     const reveal = () => { video.classList.add("ready"); update(); };
@@ -99,7 +105,11 @@ function playControl(video, button) {
       frame = undefined;
     }
     video.classList.remove("ready");
-    video.src = url;
+    source = url;
+    if (video.hasAttribute("src")) {
+      video.removeAttribute("src");
+      video.load();
+    }
     sync();
   };
 }
@@ -122,6 +132,7 @@ function showScene(scene) {
   const poster = find("poster");
   const still = asset(scene, position < 0 ? "poster.jpg" : "hero.webp");
   if (poster.getAttribute("src") !== still) poster.src = still;
+  setDownload(find("quick-download"), scene);
   previewVideo(asset(scene, "loop.mp4"));
   find("sample-kicker").textContent = scene.kicker;
   const heading = find("sample-heading");
@@ -405,10 +416,14 @@ function addTextPreview(content) {
   pane.append(area);
 }
 
-function downloadLink(scene) {
-  const link = node("a", "button primary", "Download ZIP");
+function setDownload(link, scene) {
   link.href = asset(scene, "background.zip");
   link.download = "ponyglyph-" + scene.id + ".zip";
+}
+
+function downloadLink(scene) {
+  const link = node("a", "button primary", "Download ZIP");
+  setDownload(link, scene);
   return link;
 }
 
@@ -437,19 +452,19 @@ function renderDelivery() {
   if (!isPublic) {
     pane.append(node("p", "pane-copy", "Anyone with the link can view and download this version. Your original prompt stays private."));
     const actions = node("div", "dialog-actions");
-    const publish = action(pendingCopy ? "Share and copy" : "Create share link", async () => {
+    const publish = action(pendingAgent ? "Share and copy" : "Create share link", async () => {
       const opening = deliveryRevision;
       publish.disabled = true;
       try {
         await api("/api/publish", { id: scene.id, key: scene.key });
         published.set(scene.id, true);
         if (opening === deliveryRevision && dialog.open) {
-          const request = pendingCopy;
-          pendingCopy = null;
+          const agent = pendingAgent;
+          pendingAgent = null;
           renderDelivery();
-          if (request) {
-            await copy(request.agent ? promptFor(scene) : codeFor(scene));
-            showStatus(dialogStatus, request.agent ? "Prompt copied for " + request.agent + "." : "HTML embed copied.");
+          if (agent) {
+            await copy(promptFor(scene));
+            showStatus(dialogStatus, "Prompt copied. Paste into " + agent + " in your site project.");
           }
         }
       } finally {
@@ -529,12 +544,12 @@ function renderDelivery() {
   }
 }
 
-function openDelivery(scene, initialTab = "agent", copyRequest = null) {
+function openDelivery(scene, initialTab, agent = null) {
   if (!scene) return;
   exporting = scene;
   deliveryRevision += 1;
   tab = initialTab;
-  pendingCopy = copyRequest;
+  pendingAgent = agent;
   find("delivery-scene").textContent = scene.title;
   showStatus(dialogStatus, "");
   renderDelivery();
@@ -544,39 +559,37 @@ function openDelivery(scene, initialTab = "agent", copyRequest = null) {
 async function quickCopy(agent) {
   const scene = current;
   if (!scene) return;
-  const destination = agent ? "agent" : "embed";
   if (!scene.public && !published.has(scene.id)) {
-    openDelivery(scene, destination, {agent});
+    openDelivery(scene, "agent", agent);
     return;
   }
   try {
-    await copy(agent ? promptFor(scene) : codeFor(scene));
-    let message = agent ? "Prompt copied. Paste into " + agent + " in your site project." : "Embed copied. Paste inside your hero.";
+    await copy(promptFor(scene));
+    let message = "Prompt copied. Paste into " + agent + " in your site project.";
     if (!settings.publicOrigin && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-      message += agent ? " For a cloud agent, attach the ZIP from More exports." : " This preview URL works locally. Deploy the studio for a public embed.";
+      message += " For a cloud agent, attach the ZIP from Download.";
     }
     showStatus(find("quick-status"), message);
   } catch {
-    openDelivery(scene, destination);
+    openDelivery(scene, "agent");
     showStatus(dialogStatus, "Select the text and copy it.");
   }
 }
-find("quick-embed").addEventListener("click", () => quickCopy());
 document.querySelectorAll("[data-agent]").forEach(button =>
   button.addEventListener("click", () => quickCopy(button.dataset.agent)));
 
-find("add-current").addEventListener("click", () => openDelivery(current));
+find("add-current").addEventListener("click", () => openDelivery(current, "embed"));
 find("close-dialog").addEventListener("click", () => dialog.close());
 dialog.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => {
-    pendingCopy = null;
+    pendingAgent = null;
     tab = button.dataset.tab;
     showStatus(dialogStatus, "");
     renderDelivery();
   });
 });
 
-const openingScene = (location.hash === "#dark-fantasy" && firstDarkScene) || scenes[0];
+const openingScene = scenesById.get(find("scene").dataset.active);
 showScene(openingScene);
 setBase(openingScene);
 if (checkoutSession) {

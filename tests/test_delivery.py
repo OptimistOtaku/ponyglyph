@@ -166,7 +166,6 @@ class DeliveryTest(unittest.TestCase):
         response = json.loads(self.request("/api/scenes")[2])
         embedded = re.search(rb'<script type="application/json" id="studio-data">(.*?)</script>', home)[1]
         self.assertEqual(json.loads(embedded), response)
-        self.assertIn(b'id="position" aria-hidden="true">1 / 10', home)
         self.assertEqual([scene["id"] for scene in response["scenes"]], ["aurora-fjord-glyphs", "starry-village-glyphs", "rainy-bookshop-glyphs", "lakeside-maple-fine-glyphs", "city-tram-fine-glyphs", "forest-cabin-fine-glyphs", "eclipse-abbey", "drowned-shrine", "ash-dragon", "moonfall-observatory"])
         for scene in response["scenes"]:
             self.assertIn(f'data-scene="{scene["id"]}"'.encode(), home)
@@ -184,6 +183,23 @@ class DeliveryTest(unittest.TestCase):
         original = self.request("/s/lakeside/poster.jpg")[2]
         with Image.open(io.BytesIO(original)) as poster:
             self.assertEqual(poster.size, (1120, 630))
+
+    def test_opening_scene_rotates_and_links_match_the_initial_still(self):
+        cookie = ""
+        previous = None
+        for _ in range(5):
+            status, headers, page = self.request("/", headers={"Cookie": cookie})
+            self.assertEqual(status, 200)
+            cookie = headers["Set-Cookie"].split(";", 1)[0]
+            opening_id = cookie.split("=", 1)[1]
+            self.assertNotEqual(opening_id, previous)
+            previous = opening_id
+            base = f"/asset/{opening_id}/".encode()
+            self.assertEqual(page.count(base + b"hero.webp"), 2)
+            self.assertIn(b'id="quick-download" href="' + base + b'background.zip"', page)
+            self.assertIn(b"Send to Agent", page)
+            self.assertNotIn(b"Copy embed", page)
+            self.assertRegex(page, rb'<video id="video"[^>]*preload="none"></video>')
 
     def test_customization_private_download_share_and_immutable_revision(self):
         prompt = "Deep blue night and purple mist. Keep the headline on the right."

@@ -6,15 +6,15 @@
  <meta name="theme-color" content="#121014">
  <meta name="description" content="Create animated ASCII backgrounds, preview them at full size, and add them to your website.">
  <title>Ponyglyph — ASCII background studio</title>
- <link rel="preload" href="/asset/aurora-fjord-glyphs/hero.webp" as="image" fetchpriority="high">
+ <link rel="preload" href="{{scene-assets}}hero.webp" as="image" fetchpriority="high">
  <link rel="stylesheet" href="/styles.css">
  <script type="module" src="/studio.js"></script>
 </head>
-<body>
- <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol viewBox="0 0 24 24" id="i-copy"><path d="M8 8h12v13H8z M16 8V3H3v13h5"/></symbol><symbol viewBox="0 0 24 24" id="i-edit"><path d="m4 16 12-12 4 4-12 12-5 1z M13 7l4 4"/></symbol><symbol viewBox="0 0 24 24" id="i-left"><path d="m14 6-6 6 6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-right"><path d="m10 6 6 6-6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-sound"><path d="M4 9h4l5-4v14l-5-4H4z M16 9q3 3 0 6"/></symbol><symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14 M16 5v14"/></symbol><symbol viewBox="0 0 24 24" id="i-play"><path d="m7 4 12 8-12 8z"/></symbol><symbol viewBox="0 0 24 24" id="i-spark"><path d="m12 3 2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/></symbol><symbol viewBox="0 0 24 24" id="i-dots"><path d="M5 12h.1 M12 12h.1 M19 12h.1"/></symbol></svg>
+<body class="{{scene-class}}" style="--crop:{{scene-crop}}%">
+ <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol viewBox="0 0 24 24" id="i-edit"><path d="m4 16 12-12 4 4-12 12-5 1z M13 7l4 4"/></symbol><symbol viewBox="0 0 24 24" id="i-left"><path d="m14 6-6 6 6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-right"><path d="m10 6 6 6-6 6"/></symbol><symbol viewBox="0 0 24 24" id="i-sound"><path d="M4 9h4l5-4v14l-5-4H4z M16 9q3 3 0 6"/></symbol><symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14 M16 5v14"/></symbol><symbol viewBox="0 0 24 24" id="i-play"><path d="m7 4 12 8-12 8z"/></symbol><symbol viewBox="0 0 24 24" id="i-spark"><path d="m12 3 2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/></symbol><symbol viewBox="0 0 24 24" id="i-dots"><path d="M5 12h.1 M12 12h.1 M19 12h.1"/></symbol></svg>
  <a class="skip-link" href="#main">Skip to content</a>
- <div class="scene" id="scene" aria-hidden="true">
-  <img id="poster" src="/asset/aurora-fjord-glyphs/hero.webp" alt="" fetchpriority="high">
+ <div class="scene" id="scene" aria-hidden="true" data-active="{{scene-id}}">
+  <img id="poster" src="{{scene-assets}}hero.webp" alt="" fetchpriority="high">
   <video id="video" muted loop playsinline preload="none"></video>
  </div>
 
@@ -28,18 +28,18 @@
    <button id="play" type="button" aria-label="Play animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg></button>
   </div>
  </header>
- <audio id="score" src="/meadow.mp3" loop preload="none"></audio>
+ <audio id="score" src="/{{scene-score}}.mp3" loop preload="none"></audio>
  <main id="main" class="gallery">
   <section class="caption" aria-labelledby="scene-label">
    <p class="medium">Animated ASCII landscapes</p>
-   <h1 tabindex="-1" id="scene-label" aria-live="polite">Northern lights</h1>
-   <p id="scene-description">A warm window beneath the aurora on a quiet fjord.</p>
+   <h1 tabindex="-1" id="scene-label" aria-live="polite">{{scene-title}}</h1>
+   <p id="scene-description">{{scene-description}}</p>
    <div class="hero-actions">
-    <button type="button" class="button primary" id="quick-embed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg> Copy embed</button>
+    <a class="button" id="quick-download" href="{{scene-assets}}background.zip" download="ponyglyph-{{scene-id}}.zip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg> Download</a>
     <button type="button" class="button secondary" id="customize"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"/></svg> Customize</button>
-    <button type="button" class="quiet" id="add-current"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dots"/></svg> More exports</button>
+    <button type="button" class="button" id="add-current"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dots"/></svg> More exports</button>
    </div>
-   <div class="quick-agents"><span>Copy prompt for</span><button type="button" data-agent="Codex">Codex</button><button type="button" data-agent="Claude Code">Claude Code</button></div>
+   <div class="quick-agents" role="group" aria-labelledby="agent-label"><span id="agent-label">Send to Agent</span><button type="button" data-agent="Codex" title="Copy integration prompt for Codex">Codex</button><button type="button" data-agent="Claude Code" title="Copy integration prompt for Claude Code">Claude Code</button></div>
    <p role="status" class="quick-status" id="quick-status"></p>
   </section>
   <nav class="pager" aria-label="Preview scenes">
