@@ -124,6 +124,18 @@ class DeliveryTest(unittest.TestCase):
         for name, media in zip(("loop.mp4", "poster.jpg"), expected):
             self.assertEqual(self.request(f"/s/{slug}/{name}")[2], media)
 
+    def test_analytics_beacon_is_opt_in_and_excludes_checkout(self):
+        beacon = b"https://static.cloudflareinsights.com/beacon.min.js"
+        config = "PONYGLYPH_CLOUDFLARE_ANALYTICS_TOKEN"
+        with patch.dict(os.environ, {config: ""}):
+            self.assertNotIn(beacon, self.request("/")[2])
+        with patch.dict(os.environ, {config: "a" * 32}):
+            self.assertIn(beacon, self.request("/")[2])
+            self.assertNotIn(beacon, self.request("/?checkout=test")[2])
+            self.assertNotIn(beacon, self.request("/s/eclipse-abbey/embed")[2])
+        with patch.dict(os.environ, {config: 'invalid"><script>'}):
+            self.assertNotIn(beacon, self.request("/")[2])
+
     def test_all_homepage_examples_use_identical_media_for_export(self):
         home = self.request("/")[2]
         self.assertIn(b'https://github.com/sponsors/OptimistOtaku', home)

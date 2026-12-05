@@ -29,7 +29,7 @@ KEY = os.getenv("RUNWAYML_API_SECRET", "").strip()
 CURSOR = studio_setting("CURSOR", "") == "1"
 ASSETS = {"loop.mp4": "video/mp4", "poster.jpg": "image/jpeg", "background.zip": "application/zip"}
 STATIC = {
-    "/": ("index.html", "text/html"), "/styles.css": ("styles.css", "text/css"),
+    "/styles.css": ("styles.css", "text/css"),
     "/studio.js": ("studio.js", "text/javascript"), "/player.js": ("player.js", "text/javascript"),
     "/dark-fantasy.mp3": ("dark-fantasy.mp3", "audio/mpeg"),
     "/meadow.mp3": ("meadow.mp3", "audio/mpeg"),
@@ -265,6 +265,16 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         query = parse_qs(url.query)
         key = query.get("key", [""])[0]
+        if path == "/":
+            page = (PUBLIC / "index.html").read_text(encoding="utf-8")
+            token = studio_setting("CLOUDFLARE_ANALYTICS_TOKEN").strip()
+            beacon = ""
+            # Pages containing a checkout receipt must never send analytics.
+            if "checkout" not in query and re.fullmatch(r"[0-9a-fA-F]{32}", token):
+                configuration = escape(json.dumps({"token": token}), quote=True)
+                beacon = ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+                          f'data-cf-beacon="{configuration}"></script>')
+            return self.content(page.replace("<!-- web-analytics -->", beacon))
         if path in STATIC:
             filename, mime = STATIC[path]
             return self.file(PUBLIC / filename, mime if mime.startswith("audio/") else mime + "; charset=utf-8")

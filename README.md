@@ -64,6 +64,10 @@ Free atmospheric edits use the local renderer. Paid AI generation uses one verif
 
 Edits are private until you create a share link. Anyone with that link can access the version. Earlier links keep their original artwork. The shared snapshot omits the original generation prompt.
 
+## Visit analytics
+
+Add your public studio hostname to [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/). In Render, set `PONYGLYPH_CLOUDFLARE_ANALYTICS_TOKEN` to the public beacon token shown in the installation snippet. The browser sends page-view telemetry to Cloudflare directly. The beacon runs only on the studio homepage and is omitted on checkout return pages. Metrics begin after setup and do not backfill previous traffic.
+
 ## Hosting and verification
 
 Run a single Python server behind HTTPS with persistent storage. A Dockerfile is included.

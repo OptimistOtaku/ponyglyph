@@ -148,9 +148,7 @@ function makeCard(scene) {
   poster.width = 640;
   poster.height = 360;
 
-  const content = node("span", "example-copy");
-  content.append(node("span", "example-name", scene.title));
-  card.append(poster, content);
+  card.append(poster);
   card.addEventListener("click", () => selectExample(scene));
   return card;
 }
